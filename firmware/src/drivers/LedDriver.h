@@ -55,7 +55,19 @@ public:
 
   void configure(const GpioConfig &config);
   virtual void begin() = 0;
-  virtual void show() = 0;
+
+  // Envia el frame a todas las salidas activas (DA-4, T-12). No es virtual:
+  // recorre las salidas con enabled == true, llama a showOutput(i) del
+  // backend y suma showCount(i) solo si el backend hizo un envio real.
+  void show();
+
+  // Numero de envios reales (showOutput devolvio true) de la salida desde el
+  // arranque o desde el ultimo resetShowCounts(). 0 si el indice no existe.
+  // Sin sincronizacion propia: quien lo lea desde otra tarea toma el mutex
+  // de CoreState (T-13).
+  uint32_t showCount(uint8_t outputIndex) const;
+  void resetShowCounts();
+
   virtual const char *backendName() const = 0;
   virtual bool isInitialized() const {
     return true;
@@ -86,6 +98,15 @@ public:
   const LedDriverOutputConfig &outputConfig(uint8_t outputIndex) const;
 
 protected:
+  // Envia la salida outputIndex al hardware. Devuelve true solo si hubo un
+  // envio real; false si el backend no controla esa salida (bus no creado,
+  // salida que FastLED no gestiona, backend sin inicializar).
+  virtual bool showOutput(uint8_t outputIndex) = 0;
+
+  // true durante el show() en el que se pidio scheduleShowLog(); los
+  // backends lo consultan en showOutput() para volcar el diagnostico.
+  bool logCurrentShow_ = false;
+
   const LedDriverOutputConfig *outputs() const {
     return outputs_;
   }
@@ -105,6 +126,7 @@ private:
   uint8_t outputLevels_[kMaxLedOutputs] = {0, 0, 0, 0};
   uint16_t outputLogicalCounts_[kMaxLedOutputs] = {0, 0, 0, 0};
   uint32_t outputOffsets_[kMaxLedOutputs] = {0, 0, 0, 0};
+  uint32_t showCounts_[kMaxLedOutputs] = {0, 0, 0, 0};
   uint8_t outputCount_ = 0;
   uint32_t logicalPixelCount_ = 0;
   uint32_t *frameColors_ = nullptr;

@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Pruebas funcionales: efectos, driver LED y validación GPIO (plan: doc/pruebas/2026-11-29-efectos-y-gpio/plan.md).
 
+Versión: 1.0.0
+Fecha: 2026-11-29 18:20 +01:00
+Función: ejecuta y guía los casos PF del plan de pruebas funcionales contra la placa y el repositorio.
+
 Ejecutar desde la raíz del repositorio:
     python.exe pruebas/funcionales/efectos-y-gpio/run.py --config pruebas/funcionales/efectos-y-gpio/config.json \
         --hasta-fase F1 --nivel fase --entorno esp32dev
@@ -387,9 +391,14 @@ def ejecutar_pio(ctx, args, timeout=1800):
 # =====================================================================================================================
 # F0
 # =====================================================================================================================
-@s.caso("PF-01", "Compilan los cinco entornos", requisitos=["RNF-6"])
+@s.caso("PF-01", "Compilan esp32dev y los entornos de RNF-6 activos", requisitos=["RNF-6"])
 def pf01(ctx):
-    for env in ["esp32dev", "esp32c3supermini", "esp32s3", "esp32c3supermini_fastled", "esp32c3supermini_digital"]:
+    ini = (RAIZ / "platformio.ini").read_text(encoding="utf-8-sig", errors="replace")
+    activos = set(re.findall(r"^\[env:([^\]]+)\]", ini, re.MULTILINE))  # una sección comentada empieza por ';' o '#'
+    ctx.comprobar("esp32dev" in activos, "esp32dev está activo en platformio.ini", sorted(activos))
+    opcionales = ["esp32c3supermini", "esp32s3", "esp32c3supermini_fastled", "esp32c3supermini_digital"]
+    ctx.evidencia(f"no exigidos por no estar activos: {[e for e in opcionales if e not in activos]}")
+    for env in ["esp32dev"] + [e for e in opcionales if e in activos]:
         r = ejecutar_pio(ctx, ["run", "-e", env])
         ctx.comprobar(r.returncode == 0, f"compila {env}", r.returncode)
 

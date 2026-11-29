@@ -1,7 +1,7 @@
 # Plan de pruebas funcionales: efectos, driver LED y validación GPIO
 
 - **Origen:** `doc/analisis/2026-11-28-efectos-y-gpio.md` (RF-1 a RF-38, RN, RNF, UAT-1 a UAT-39), `doc/tareas/2026-11-28-efectos-y-gpio.md` (fases y «Verificación de fase»), `doc/arquitectura/2026-11-28-efectos-y-gpio.md`, `doc/diseno/firmware-duxman-led.md`, `docs/baseline/HOW-TO-BASELINE.md`, `tools/test-api.py`. Novedades del Orquestador del 2026-11-29 (T-18 descartada, UAT-1 de DDP informativa).
-- **Alcance:** F0 (preparar), F1 (entrega 1), F2 (entrega 2), F3 (entrega 3) y F4 (G6, cortable). Pruebas en placa solo en ESP32 DevKit (`esp32dev`); C3 y S3 solo se compilan.
+- **Alcance:** F0 (preparar), F1 (entrega 1), F2 (entrega 2), F3 (entrega 3) y F4 (G6, cortable). Pruebas en placa solo en ESP32 DevKit (`esp32dev`). Solo se compila `esp32dev` mientras `esp32c3supermini`, `esp32s3`, `esp32c3supermini_fastled` y `esp32c3supermini_digital` sigan comentados en `platformio.ini`; el que se reactive vuelve a exigirse (RNF-6).
 - **Estado:** borrador
 - **Script:** `python.exe pruebas/funcionales/efectos-y-gpio/run.py --config pruebas/funcionales/efectos-y-gpio/config.json --hasta-fase F1 --nivel fase --entorno esp32dev` (para una entrega: `--nivel entrega`; con `--no-interactivo` lo manual queda pendiente)
 
@@ -40,13 +40,13 @@
 | E-18 | `/config.json` y `/profiles.json` guardados | archivo | Los de RF-31; lo inválido degrada según RF-31 y RN-10 | no | análisis RF-31, RF-32 |
 | E-19 | Órdenes por Serie de depuración (`debug/pixels`, `debug/scene`) | mensaje | `{"output":i,"count":1..300}`; `{"freeze":bool,"timeMs","seed","audioLevel":0..255}` | sí | tareas T-14, T-46 |
 | E-20 | Efecto elegido (`effect`) | enumerado | Uno de los 22 efectos de `GET /effects` | no | catálogo de efectos |
-| E-22 | Verificación de F0: entornos `-e`, pruebas native, documentación | evento | Los cinco entornos compilan; `pio test -e native` pasa; los enlaces de `docs/` se resuelven | no | tareas, «Verificación de fase» de F0 |
+| E-22 | Verificación de F0: entornos `-e`, pruebas native, documentación | evento | `esp32dev` y los entornos de RNF-6 activos en `platformio.ini` compilan; `pio test -e native` pasa; los enlaces de `docs/` se resuelven | no | análisis RNF-6; tareas, «Verificación de fase» de F0 |
 
 ## Casos
 
 | ID | Fase | Clase | Caso | Entradas | Requisitos | Tipo | Cuándo | Prioridad | Origen del esperado |
 |---|---|---|---|---|---|---|---|---|---|
-| PF-01 | F0 | positiva | Compilan los cinco entornos (`esp32dev`, `esp32c3supermini`, `esp32s3`, `esp32c3supermini_fastled`, `esp32c3supermini_digital`) | E-22 | RNF-6 | automática | siempre | alta | análisis RNF-6 |
+| PF-01 | F0 | positiva | `pio run -e esp32dev` termina con 0 errores, y también el de cada uno de `esp32c3supermini`, `esp32s3`, `esp32c3supermini_fastled` y `esp32c3supermini_digital` que esté activo (sin comentar) en `platformio.ini`; los comentados no se exigen; `esp32dev` comentado o ausente es fallo | E-22 | RNF-6 | automática | siempre | alta | análisis RNF-6 |
 | PF-02 | F0 | inválida | Un entorno inexistente y un enlace roto sintético se rechazan con mensaje y sin traza (la herramienta de verificación no da por bueno lo malo) | E-22 | RNF-6 | automática | siempre | media | invariantes R1, R3 |
 | PF-03 | F0 | positiva | `pio test -e native` ejecuta al menos una prueba y todas pasan | E-22 | RF-30 | automática | siempre | alta | análisis RF-30, UAT-30 |
 | PF-04 | F0 | positiva | Los enlaces relativos de `docs/`, `README.md` y `CHANGELOG.md` se resuelven y no queda ninguna referencia a los tres documentos borrados | E-22 | F0-DOC | automática | siempre | media | tareas T-03, T-04, «Verificación de fase» F0 |
@@ -217,13 +217,13 @@
 | RNF-3 | Memoria: heap libre ≥ 30000 B y bloque mayor |
 | RNF-4 | `renderStackWords` ≥ 128 |
 | RNF-5 | Estabilidad: 10 min con bajada ≤ 2048 B |
-| RNF-6 | Compilan los cinco entornos |
+| RNF-6 | Compila `esp32dev` con 0 errores; los entornos C3 y S3 de RNF-6 solo se exigen si están activos en `platformio.ini` |
 | F0-DOC | La documentación de `docs/` queda unificada y sin enlaces rotos (T-01 a T-05) |
 
 ## Fuera de alcance
 
 - **Pruebas unitarias de las tareas tdd** (`firmware/test/`): son del Probador en modo *pruebas unitarias*; aquí solo se comprueba que `pio test -e native` pasa (PF-03).
-- **C3 y S3 en placa:** solo se compilan (PF-01). El perfil Gledopto en esas placas se verifica por prueba native o revisión (RF-27).
+- **C3 y S3:** no se prueban en placa y, mientras sus entornos sigan comentados en `platformio.ini`, tampoco se compilan; el que se reactive vuelve a exigirse en PF-01 (RNF-6). El perfil Gledopto en esas placas se verifica por prueba native o revisión (RF-27).
 - **Carrera del streaming sin mutex:** riesgo aceptado; PF-36 y PF-96 solo la anotan.
 - **RF-1 (parte «30 s de DDP» como criterio de aceptación):** pasa a informativo por decisión del usuario (2026-11-29).
 - **`insufficient_memory` por falta real de RAM** (RF-14): no hay forma externa y segura de agotar el heap; se verifica por revisión de código (PF-98) y por el comportamiento de `led_budget_exceeded`.
@@ -250,3 +250,4 @@
 ## Cambios
 
 - 2026-11-29: primera versión (borrador) con 115 casos (F0 5, F1 41, F2 39, F3 20, F4 11 y 3 de aceptación de entrega); novedades del Orquestador del 2026-11-29 incorporadas (T-18 descartada, UAT-1 informativa, P-2).
+- 2026-11-29: PF-01, E-22, alcance y RNF-6 ajustados a la decisión del usuario: solo se exige compilar esp32dev y los entornos de RNF-6 que estén activos.

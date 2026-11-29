@@ -139,6 +139,40 @@ void LedDriver::configure(const GpioConfig &config) {
 	}
 }
 
+void LedDriver::show() {
+	// El volcado pedido con scheduleShowLog() vale para todas las salidas de
+	// este show() y se consume aqui, solo si el backend esta inicializado
+	// (igual que antes de T-12 en NeoPixelBus).
+	logCurrentShow_ = logNextShow_ && isInitialized();
+	if (logCurrentShow_) {
+		logNextShow_ = false;
+	}
+
+	for (uint8_t i = 0; i < outputCount_; ++i) {
+		if (!outputs_[i].enabled) {
+			continue;
+		}
+		if (showOutput(i)) {
+			++showCounts_[i];
+		}
+	}
+
+	logCurrentShow_ = false;
+}
+
+uint32_t LedDriver::showCount(uint8_t outputIndex) const {
+	if (outputIndex >= kMaxLedOutputs) {
+		return 0;
+	}
+	return showCounts_[outputIndex];
+}
+
+void LedDriver::resetShowCounts() {
+	for (uint8_t i = 0; i < kMaxLedOutputs; ++i) {
+		showCounts_[i] = 0;
+	}
+}
+
 void LedDriver::setAll(uint8_t level) {
 	setAllColor((static_cast<uint32_t>(level) << 16) |
 							(static_cast<uint32_t>(level) << 8) |

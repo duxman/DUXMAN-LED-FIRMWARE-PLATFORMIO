@@ -324,24 +324,25 @@ void LedDriverNeoPixelBus::begin() {
 #endif
 }
 
-void LedDriverNeoPixelBus::show() {
+// Envia el bus de una salida. false si el backend no esta inicializado o el
+// bus de esa salida no se creo. El volcado de diagnostico lo decide
+// LedDriver::show() (logCurrentShow_) y se hace por cada salida enviada.
+bool LedDriverNeoPixelBus::showOutput(uint8_t outputIndex) {
   if (!initialized_) {
-    return;
+    return false;
   }
 
 #if DUX_LED_BACKEND == DUX_LED_BACKEND_NEOPIXELBUS
-  const bool doLog = logNextShow_;
-  if (doLog) logNextShow_ = false;
+  const uint8_t i = outputIndex;
+  if (i >= outputCount() || outputs_[i] == nullptr) {
+    return false;
+  }
 
-  for (uint8_t i = 0; i < outputCount(); ++i) {
-    if (outputs_[i] == nullptr) {
-      continue;
-    }
+  NeoOutputBase *out = asNeoOutput(outputs_[i]);
+  out->show();
 
-    NeoOutputBase *out = asNeoOutput(outputs_[i]);
-    out->show();
-
-    if (doLog) {
+  {  // volcado de diagnostico (scheduleShowLog)
+    if (logCurrentShow_) {
       const LedDriverOutputConfig &cfg = outputConfig(i);
       Serial.print("[led-show] out=");
       Serial.print(i);
@@ -361,6 +362,10 @@ void LedDriverNeoPixelBus::show() {
       Serial.println(cfg.pin);
     }
   }
+  return true;
+#else
+  (void)outputIndex;
+  return false;
 #endif
 }
 

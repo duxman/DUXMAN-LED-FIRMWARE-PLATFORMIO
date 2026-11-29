@@ -12,8 +12,10 @@
 class LedDriverDigital final : public LedDriver {
 public:
   void begin() override;
-  void show() override;
   const char *backendName() const override;
+
+protected:
+  bool showOutput(uint8_t outputIndex) override;
 
 private:
   bool initialized_ = false;

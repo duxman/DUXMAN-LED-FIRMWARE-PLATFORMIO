@@ -285,3 +285,41 @@ Decide: el usuario.
   - en PQ-4, mantener la UAT-1 como bloqueante sabiendo que sin el mutex puede fallar.
 - **Documentación afectada:** `doc/arquitectura/2026-11-28-efectos-y-gpio.md` (DA-5, PQ-3, PQ-4, «Cambios»), `doc/analisis/2026-11-28-efectos-y-gpio.md` (RF-1, UAT-1).
 - **Riesgos y seguimiento:** RG-3 sigue como riesgo aceptado. Si UAT-1 falla, se registra como limitación conocida y no bloquea la entrega 3. Sin acta del Cuestionador: es decisión del usuario.
+
+---
+
+## 2026-11-29 · RNF-6: solo se compila `esp32dev` mientras los demás entornos sigan comentados; la CI queda en `[esp32dev]` (PQ-6)
+
+- **Decisión:** la arquitectura de efectos y GPIO se ajusta a RNF-6 nuevo. Al cerrar cada entrega y al publicar una versión posterior se exige `pio run -e esp32dev` con 0 errores, y también los entornos de RNF-6 que estén activos en `platformio.ini` en ese momento. Los comentados (`esp32c3supermini`, `esp32s3`, `esp32c3supermini_fastled`, `esp32c3supermini_digital`) no se exigen, y uno reactivado vuelve a exigirse. **DA-12:** el diff de `pio project config --json-output` cubre solo los entornos de placa activos, que hoy son solo `esp32dev`. Si `[env]` pasa a `[esp32_common]`, el `extends = env` de los entornos comentados se cambia igual dentro del comentario. Al reactivar un entorno, se compila, se compara su configuración resuelta con la del último commit en que estuvo activo y se pasa `py -3 tools/version.py --check`. **PQ-6:** la matriz de `.github/workflows/firmware-build-release.yml` queda en `[esp32dev]`, y los releases dejan de publicar los binarios de C3 y S3. La edita `programador-arduino` en una tarea nueva anterior a la primera etiqueta.
+- **Motivo:** decisión del usuario del 2026-11-29: dejar activo solo `[env:esp32dev]` en `platformio.ini`, con RNF-6 y RI-25 aceptados en el análisis. Con la matriz anterior, el trabajo `build` fallaría y `release`, que depende de él, no se publicaría.
+- **Impacto:** no cambian ni los componentes ni las decisiones. Ajustados en `doc/arquitectura/2026-11-28-efectos-y-gpio.md`: contexto, AC-4, RS-2, RS-3, DA-12, RG-2, RG-5, «Compatibilidad», el párrafo «CI» nuevo, PQ-6 y «Cambios». `platformio.ini` no se toca. Afecta al documento de tareas entero, que ajusta el Faseador:
+  - trazabilidad, F0, T-07 y T-11;
+  - T-27 y T-42, que dicen que C3 y S3 compilan;
+  - los criterios de CHANGELOG de T-22, T-44 y T-67, a los que falta «ni compilados»;
+  - todos los criterios que nombran cinco o nueve entornos o cinco `pio run`;
+  - una tarea nueva para la matriz de la CI.
+
+  Completa la entrada «2026-11-28 · DA-12», que exigía comparar los nueve entornos de placa; esa entrada no se reescribe.
+- **Alternativa descartada:**
+  - calcular la matriz de la CI desde `platformio.ini`: unas 20 líneas más de CI para un caso que hoy no existe (AC-3);
+  - reactivar los entornos: contradice la decisión del usuario;
+  - no tocar la CI: el release queda bloqueado.
+- **Acta del Cuestionador (2 rondas):**
+  - **Ronda 1:** 4 objeciones importantes y 3 menores, con solución propuesta para cada una. Todas adoptadas:
+    - #1 la CI compila entornos comentados y bloquea el release: párrafo «CI» y PQ-6;
+    - #2 AC-4 no decía «al publicar una versión posterior»;
+    - #3 al reactivar un entorno no se comprobaba su configuración: comparación y `version.py --check` en DA-12 y RG-2;
+    - #4 el impacto en las tareas estaba incompleto;
+    - #5 contexto y RS-2 decían «único entorno que se compila»;
+    - #6 RG-5 endurecía RNF-6;
+    - #7 el texto del CHANGELOG.
+  - **Ronda 2:** 7/7 resueltas y 0 nuevas bloqueantes. Aplicadas sus tres correcciones de texto:
+    - C1 los entornos comentados se nombran en «CI»;
+    - C2 `.github/workflows/` no está protegido en `.agentes/politica.json`;
+    - C3 la lista de tareas queda completa.
+  - Descartadas por falta de solución: ninguna.
+  - **Sin verificar:** no se ha ejecutado ni la CI, ni `pio project config`, ni `version.py`. Que el workflow falle con entornos inexistentes está razonado sobre el archivo.
+- **Riesgos y seguimiento:**
+  - RI-25 del análisis, aceptado: el código propio de C3 y S3, el backend FastLED y la selección del digital pueden dejar de compilar sin que se detecte.
+  - RI-14 se mantiene: el CHANGELOG dirá que C3 y S3 no están probados en placa ni compilados.
+  - El `push` a `main` y los pull request también ejecutan el workflow. La tarea de la CI conviene que vaya antes del primer commit de `platformio.ini` o junto a él.

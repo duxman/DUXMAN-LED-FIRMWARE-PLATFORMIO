@@ -112,17 +112,25 @@ void LedDriverFastLed::begin() {
 #endif
 }
 
-void LedDriverFastLed::show() {
+// FastLED controla una sola salida (la del pin DUX_LED_PIN). Para esa salida
+// envia el frame y devuelve true; para cualquier otra devuelve false, asi
+// FastLED.show() se llama una vez por show() como antes de T-12.
+bool LedDriverFastLed::showOutput(uint8_t outputIndex) {
   if (!initialized_) {
-    return;
+    return false;
   }
 
 #if DUX_LED_BACKEND == DUX_LED_BACKEND_FASTLED
-  if (gFastLedPixels == nullptr || activeOutputIndex_ >= outputCount()) {
-    return;
+  if (gFastLedPixels == nullptr || activeOutputIndex_ >= outputCount() ||
+      outputIndex != activeOutputIndex_) {
+    return false;
   }
 
   FastLED.show();
+  return true;
+#else
+  (void)outputIndex;
+  return false;
 #endif
 }
 

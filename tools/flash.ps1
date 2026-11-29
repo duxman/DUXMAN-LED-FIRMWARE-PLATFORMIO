@@ -1,6 +1,7 @@
 param(
   [ValidateSet("esp32c3supermini", "esp32dev", "esp32s3")]
-  [string]$Profile = "esp32c3supermini",
+  # 2026-11-29: por defecto esp32dev, el unico entorno activo en platformio.ini.
+  [string]$Profile = "esp32dev",
 
   [ValidateSet("build", "upload", "upload-monitor", "monitor")]
   [string]$Action = "upload",

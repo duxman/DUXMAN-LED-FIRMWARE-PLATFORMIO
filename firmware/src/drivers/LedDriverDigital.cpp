@@ -22,19 +22,20 @@ void LedDriverDigital::begin() {
   }
 }
 
-void LedDriverDigital::show() {
+// Escribe el nivel de una salida digital. false si el backend no esta
+// inicializado o la salida no es digital (no hay envio real).
+bool LedDriverDigital::showOutput(uint8_t outputIndex) {
   if (!initialized_) {
-    return;
+    return false;
   }
 
-  for (uint8_t i = 0; i < outputCount(); ++i) {
-    const LedDriverOutputConfig &output = outputConfig(i);
-    if (!output.enabled || !output.isDigital) {
-      continue;
-    }
-
-    digitalWrite(output.pin, outputLevel(i) > 0 ? HIGH : LOW);
+  const LedDriverOutputConfig &output = outputConfig(outputIndex);
+  if (!output.enabled || !output.isDigital) {
+    return false;
   }
+
+  digitalWrite(output.pin, outputLevel(outputIndex) > 0 ? HIGH : LOW);
+  return true;
 }
 
 const char *LedDriverDigital::backendName() const {
