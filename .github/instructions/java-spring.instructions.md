@@ -1,7 +1,7 @@
 ---
 name: "Spring Boot 4"
 description: "Use when writing Spring, Spring Boot, Spring MVC, dependency injection, beans, transactions, configuration, starters, or tests. El objetivo es Spring Boot 4, no los tutoriales viejos. Mínimo Java 21, preferir Java 25. No generar XML de aplicación, javax ni APIs retiradas."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
+applyTo: "**/*.java, **/pom.xml, **/*.gradle, **/*.gradle.kts, **/application*.{properties,yml,yaml}"
 ---
 
 # Spring Boot 4
@@ -32,6 +32,22 @@ Siempre que se trabaje en el ecosistema Spring, **Spring Boot es la opción por 
 - El servicio lanza excepciones no comprobadas de dominio cuando el fallo debe deshacer la transacción. No declarar `throws Exception` para evitar decidir. No tragar la excepción.
 - Lo transversal (transacción, seguridad, métrica) no se copia en cada método. Si hace falta un aspecto propio, se nombra y se documenta el punto de corte. No envolver todo en un aspecto por costumbre.
 
+## API REST y errores
+
+- El controlador recibe y devuelve **DTO** (preferiblemente `record`), validados con Bean Validation (`@Valid` en el cuerpo, `@Validated` en la clase para parámetros de ruta y consulta). Nunca `Map<String, Object>` como contrato ni la entidad persistente.
+- Los errores salen como **`ProblemDetail`** (RFC 9457, que sustituye a la RFC 7807) desde un único `@RestControllerAdvice`: estado HTTP correcto, `title` estable, `detail` para personas y una propiedad `code` estable que el cliente pueda tratar. **Nunca un 200 con un error en el cuerpo.**
+- El `detail` no lleva trazas, SQL, nombres de tabla ni mensajes del controlador de base de datos (`SQLException`, `ORA-…`). Eso va al log, con el identificador de traza, y la respuesta lleva ese identificador.
+- Cada excepción de dominio tiene su estado: no encontrado, 404; regla de negocio, 409 o 422 (el proyecto elige uno y lo deja escrito); validación, 400. Lo no previsto, 500 genérico y registrado como ERROR.
+- Una operación que se puede reintentar desde fuera (pagos, altas, envíos) admite una **clave de idempotencia** y no repite el efecto si llega dos veces.
+
+## Resiliencia
+
+- Toda llamada a otro sistema (HTTP, base de datos remota, cola, socket) tiene **tiempo límite** de conexión y de respuesta. Sin tiempo límite, un fallo ajeno se convierte en un hilo colgado.
+- **Reintentos solo en lo idempotente** o protegido por una clave de idempotencia, y solo ante errores transitorios (tiempo agotado, conexión rechazada, 503). Con espera creciente, un máximo de intentos y nunca dentro de una transacción de base de datos abierta. En Spring Framework 7, `@Retryable` y `RetryTemplate` del núcleo (`org.springframework.resilience`, activados con `@EnableResilientMethods`) y `@ConcurrencyLimit` para limitar llamadas simultáneas, sin dependencias nuevas.
+- **Circuit breaker** solo si el caso lo pide (un servicio externo que cae a menudo y cuyo fallo arrastra al resto). Spring no lo trae: Resilience4j, con autorización y en la versión que diga su fuente oficial.
+- **Un fallback dice la verdad.** Si responde «pendiente» o «encolado», el trabajo tiene que estar de verdad en una cola o en una tabla Outbox (`java-patrones`). Un fallback no se traga errores de negocio: solo trata los fallos técnicos para los que se escribió.
+- Para limitar el daño de un fallo, mamparas: un límite de concurrencia o un grupo de hilos por dependencia externa, no uno compartido para todo.
+
 ## Qué no se genera
 
 Aunque el PDF lo enseñe, no entra en código nuevo. Si el código existente ya lo usa, no se borra sin avisar.
@@ -50,6 +66,7 @@ Aunque el PDF lo enseñe, no entra en código nuevo. Si el código existente ya 
 - Undertow. Boot 4 exige Servlet 6.1 y no lo soporta.
 - Jackson 2 como mapper de la aplicación (`com.fasterxml.jackson.databind.ObjectMapper`). El mapper nuevo es Jackson 3, `tools.jackson`. Las anotaciones siguen en `com.fasterxml.jackson.annotation`.
 - `@MockBean` y `@SpyBean`. En test se usa `@MockitoBean` y `@MockitoSpyBean`.
+- Interceptores propios para leer `traceparent` y meterlo en el MDC: lo hace la integración de trazas de Boot (`observabilidad.instructions.md`).
 - `RestTemplate` en código nuevo. Para un cliente HTTP propio, `RestClient` o una interfaz `@HttpExchange`. `JmsTemplate` solo si el proyecto ya lo usa; si no, `JmsClient`.
 - Reintentos con Spring Retry si Spring Framework 7 ya cubre el caso con `org.springframework.core.retry`. No añadir la dependencia vieja sin decirlo.
 
@@ -65,7 +82,7 @@ Para consultar cualquier duda de diseño, starter o API en Spring Boot 4, las fu
    - Notas de versión Boot 4.0: `https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Release-Notes`
    - Guía de migración Boot 4.0: `https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide`
    - Spring Framework 7 Release Notes: `https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes`
-3. **Pila base de Spring Boot 4**:
+3. **Pila base de Spring Boot 4** (líneas mayores a 2026-10-31; la versión exacta la gestiona siempre el BOM, no esta lista):
    - Spring Framework 7 (núcleo) y Spring Data 2025.1+ / 4.x.
    - Jakarta EE 11 (Servlet 6.1, Persistence 3.2, Validation 3.1). Todo bajo paquete `jakarta.*`.
    - Jackson 3 (`tools.jackson.core:*` 3.x para databind/core; anotaciones en `com.fasterxml.jackson.annotation`).

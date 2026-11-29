@@ -1,7 +1,7 @@
 ---
 name: "Java: básico y calidad"
 description: "Use when writing or reviewing Java code quality: clases, encapsulamiento, herencia, constructores, control de flujo, excepciones, hilos, documentación y ausencia de estado global. Obligatorio aunque las prácticas ya se conozcan. Extraído de Java desde Cero; no consultar el PDF."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
+applyTo: "**/*.java"
 ---
 
 # Java básico, siempre presente
@@ -44,7 +44,7 @@ El curso es de 1999 y enseña JDK 1.0, applets y AWT. Se conserva el criterio. N
 
 ## Documentación
 
-- El lenguaje trae la herramienta de documentación. Toda clase pública y todo miembro de API llevan Javadoc: qué hace, qué estado exige y qué excepción sale. El comentario dice el porqué, no repite el nombre del método.
+- El lenguaje trae la herramienta de documentación. Toda clase pública y todo miembro de API llevan Javadoc: qué hace, qué estado exige y qué excepción sale. Los comentarios dentro del código dicen qué hace cada bloque y para qué sirve, sin repetir el código (estándar en [documentacion-codigo.instructions.md](documentacion-codigo.instructions.md)).
 - Un cambio que no queda escrito en código y en el resumen no está terminado.
 
 ## No generar, aunque el curso lo enseñe

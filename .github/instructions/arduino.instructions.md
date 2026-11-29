@@ -1,8 +1,16 @@
+---
+name: "Firmware: Arduino y PlatformIO"
+description: "Use when writing or reviewing embedded firmware: Arduino, ESP32, Raspberry Pi Pico, PlatformIO, C++ o MicroPython, platformio.ini, GPIO y pinout, I2C/SPI/UART, FreeRTOS, memoria, consumo y validación de firmware. Criterio técnico de hardware seguro, código no bloqueante y documentación de conexiones."
+applyTo: "**/*.{ino,cpp,hpp,h,c}, **/platformio.ini, **/boot.py, **/main.py"
+---
+
 # Arduino y PlatformIO
 
 ## Objetivo
 
 Estas instrucciones definen el criterio técnico para programar firmware con Arduino, ESP32 y Raspberry Pi Pico/4 usando PlatformIO o MicroPython cuando se aplique. El objetivo es escribir firmware seguro, eficiente, modular y documentado, con un enfoque de hardware realista y con trazabilidad de conexiones, memoria, flujo y validación.
+
+El proceso de trabajo (alcance, aviso antes de eliminar, fases, comandos con autorización, prácticas declaradas y bloque de cierre) está en [proceso-comun.instructions.md](proceso-comun.instructions.md). Aquí solo va el criterio técnico de firmware.
 
 ## Principios generales
 
@@ -16,15 +24,19 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
 
 ### Si el proyecto es C++ / Arduino / PlatformIO
 
+- Se escribe C++/PlatformIO cuando el archivo es `.ino`, `.cpp`, `.h`, `platformio.ini` o el proyecto usa el framework Arduino.
 - Usa C++ moderno con tipos compactos (`uint8_t`, `int16_t`, `float`, etc.) cuando aporten claridad o ahorro de memoria.
-- Prefiere `constexpr`, `enum class`, `struct` y funciones pequeñas con una responsabilidad clara.
+- Prefiere `constexpr`, `enum class`, `struct`, `std::array` si encaja, y funciones pequeñas con una responsabilidad clara.
+- Puertos, voltajes y límites se centralizan con `constexpr`, enums, `#define` o estructuras de configuración.
 - Usa `Serial.begin(baud)` solo con baudrate apropiado y con propósito de depuración, no como “log de producción” irresponsable.
 - Si se trabaja con sensores, actuadores o redes, se modulariza por driver o capa de abstracción.
 - Para ESP32, si hay tareas concurrentes o control de red, se considera `xTaskCreatePinnedToCore` con criterio y documentación.
 
 ### Si el proyecto es MicroPython
 
+- Se escribe MicroPython solo cuando el proyecto es `.py`, `boot.py` o `main.py`. No se convierte un proyecto C++/PlatformIO a MicroPython sin que el usuario lo confirme.
 - Usa `machine`, `time`, `network`, `uasyncio` y `gc` cuando el hardware lo permita.
+- Revisa la disponibilidad de GPIO, I2C, SPI, UART y ADC del hardware concreto.
 - Considera el ahorro de memoria para dispositivos pequeños: tareas breves, métodos simples y limpieza con `gc.collect()` si es necesario.
 - Evita `time.sleep()` en bucles de control cuando se puede modelar un patrón de eventos no bloqueante.
 
@@ -32,7 +44,9 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
 
 - Comprueba siempre la tensión de funcionamiento del MCU y del periférico.
 - Si el nivel lógico del sensor o actuador difiere de la placa, se recomienda un conversor de nivel o un diseño adecuado.
-- Revisa si el pin es un pin de entrada únicamente, de boot, de flash o de uso compartido por funciones especiales.
+- Revisa si el pin es un pin de entrada únicamente, de boot, de flash o de uso compartido por funciones especiales (ADC, DAC, touch, SPI, I2C, RTC, strapping).
+- Si falta el modelo exacto de la placa y eso cambia la respuesta, se pregunta por él o por la hoja de datos antes de continuar.
+- Si hay riesgo de dañar la placa o el periférico, se detiene el trabajo y se pide confirmación.
 - No se conectan periféricos con consumo que la salida del MCU no pueda soportar sin protección.
 - Cuando el usuario pide una conexión nueva, se describe la tabla: `Componente -> MCU`, voltage, pull-up/pull-down, tipo funcional, protección.
 
@@ -43,6 +57,7 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
    - Drivers de periféricos.
    - Lógica de control y FSM.
    - Tareas o bucles de supervisión y comunicación.
+   - Si el proyecto ya usa capas, tareas, drivers o FSM, se respeta. Si no existe estructura, se propone la variante más simple y mantenible.
 2. **No bloqueante.**
    - `millis()`, `micros()`, timers, eventos o tareas cooperativas.
    - `delay()` solo si es irremplazable y está justificado.
@@ -52,7 +67,8 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
    - Recuperación por watchdog, reseteos y reintentos con backoff si aplica.
 4. **Memoria y power.**
    - Sin `String` repetido.
-   - Sin buffers grandes sin necesidad.
+   - Sin buffers grandes sin necesidad ni asignación dinámica en el loop.
+   - En ESP32 se vigilan heap, pila de tareas, watchdog y prioridad de CPU.
    - Se documenta consumo y arranque si el proyecto es portable o alimentado por batería.
 
 ## Pinout y documentación
@@ -61,6 +77,9 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
 - Un pin debe incluir si es entrada, salida, ADC, DAC, I2C, SPI, UART o “input only”.
 - En ESP32 se debe advertir de puertos de flash, bootstrapping y restricciones específicas por modelo (ESP32, ESP32-S2, ESP32-S3, ESP32-C3, etc.).
 - Si el firmware usa redes, serial, sensores o buses, la documentación debe describir velocidad, puerto físico y lógica de comunicación.
+- Si es un firmware crítico, se documenta el arranque, el reinicio por watchdog y el manejo de errores.
+- Con cada cambio se actualiza la documentación de hardware, pinout y configuración del proyecto. Si el usuario lo pide o el proyecto lo requiere, también el consumo energético, los puertos y los límites de memoria.
+- Cuando se proponen GPIOs o periféricos, la respuesta incluye siempre la tabla de conexiones.
 
 ## Librerías y dependencias
 
@@ -68,27 +87,39 @@ Estas instrucciones definen el criterio técnico para programar firmware con Ard
 - Para Arduino/ESP32, se prioriza la biblioteca oficial o ampliamente soportada y mantenida.
 - Si se usa JSON para payloads o intercambio de datos, se prioriza `ArduinoJson` con tamaño adecuado al payload.
 - No se añaden dependencias pesadas si el proyecto puede resolverlo con lógica simple, drivers propios o bibliotecas estándar del framework.
+- Las librerías habituales (`ArduinoJson`, `WiFi`, `PubSubClient`, `Adafruit_Sensor`, `OneWire`, `DallasTemperature`, etc.) se usan solo si el proyecto ya las usa o si el usuario las autoriza.
 
 ## Pruebas y validación
 
+- Un cambio de firmware no se da por cerrado sin comprobar al menos compilación, revisión de pines y lógica de control. Si el hardware requiere pruebas físicas, se propone el procedimiento y el criterio de aceptación.
 - La validación del firmware se hace mediante compilación y análisis de warnings de la plataforma.
 - Si el hardware es accesible, se comprueba: voltajes, conexiones, estado de puertas, log a serial y comportamiento en el objetivo final.
 - Para proyectos con sensores complejos o protocolos de red, se propone una prueba mínima de concepto: encender, leer, procesar y reportar.
 - Si el firmware hace streaming de datos, comunicación serial o MQTT, se documenta la prueba de integración y los criterios de éxito.
+- La lógica que no depende del hardware (clasificadores, máquinas de estados, parsers, cálculos) se separa de la capa de pines para poder probarla sin placa: pruebas unitarias con `pio test` en un entorno `native` (Unity), si el proyecto lo tiene. Esas pruebas las escribe el Probador funcional antes de implementar (TDD); el programador las hace pasar y no las toca. Crear ese entorno cambia `platformio.ini`: se propone y requiere autorización.
+- Cada cambio declara cómo se verifica: prueba unitaria, compilación de los entornos afectados, prueba sobre la placa con su procedimiento y criterio de aceptación, o una combinación.
 
-## Comisión de cambios
+## Cambios de riesgo en firmware
 
-- Los cambios deben seguir la convención de software: un incremento pequeño, verificable y documentado.
-- El borrado o cambio de interfaz de un pin o protocolo se da como riesgo explícito antes de aceptar la modificación.
-- Cuando el hardware o la memoria exigen una decisión técnica, se explica el porqué y se documenta la alternativa descartada.
+A efectos del punto 4 de [proceso-comun.instructions.md](proceso-comun.instructions.md), en firmware cuenta como cambio de riesgo, y requiere aviso y autorización:
+
+- El borrado o cambio de interfaz de un pin, una conexión, una tensión, un protocolo o un valor de configuración crítico.
+
+Cuando el hardware o la memoria exigen una decisión técnica, se explica el porqué y se documenta la alternativa descartada.
+
+En el bloque de cierre se añade: hardware o pines afectados y pruebas o comprobaciones propuestas.
+
+## Memoria de decisiones
+
+Se usa la memoria de decisiones que declare el proyecto (ver «Memoria del repositorio» en [proceso-comun.instructions.md](proceso-comun.instructions.md)). En firmware se registran ahí, con su porqué, la elección de placa, el esquema de pines, los protocolos, el consumo y la estrategia de memoria.
 
 ## Fuentes de referencia
 
-- `doc/esp32/oldaggent.md`
-- `doc/esp32/ref2.md`
-- `doc/esp32/referencias.md`
-- Documentación oficial de los fabricantes y de PlatformIO / Arduino / ESP-IDF según corresponda.
+- Las referencias de hardware que declare el proyecto (por ejemplo, `doc/esp32/`): hojas de datos, esquemas y notas de placa.
+- La configuración y el código del propio proyecto.
 
 ## Prácticas declaradas
 
-- **2026-11-07 — Incremento obligatorio de versión/fecha en cada commit:** Cada vez que el usuario indique o solicite preparar un commit o release, es obligatorio incrementar un micro/patch de versión (o build/versionCode) y actualizar la fecha (`DUX_FW_DATE` en `platformio.ini`, `buildDate` en `release-info.json`, `README.md` y `CHANGELOG.md`). Nunca hacer commit sin diferenciar la versión o fecha respecto al estado anterior.
+- **2026-11-14 — Cabecera mínima de todo archivo de código:** versión del archivo (SemVer, empieza en `1.0.0` y sube cada vez que cambia), fecha y hora de la última modificación (`AAAA-MM-DD HH:MM ±HH:MM`, estampadas por `py -3 tools/check_cabecera.py --git --estampar`, no escritas por el agente; el validador las comprueba contra la fecha real del archivo y exige subir la versión si el contenido cambió), función del archivo en una o dos líneas y último cambio en una línea. Es independiente de la versión y fecha del producto (firmware completo), que siguen su propia regla. El historial vive en el CHANGELOG.
+- **2026-11-14 — Versión y fecha del producto:** se aplica el estándar genérico de `proceso-comun.instructions.md` («Versión y fecha del producto»): SemVer, fecha ISO, un sitio que manda, `.agentes/version.json` y `tools/version.py`. Sustituye a la práctica manual del 2026-11-07. En firmware, las constantes de versión y fecha del código y del archivo de entorno son sitios declarados como cualquier otro.
+- **2026-11-29 — Verificación en placa para firmware:** tareas de firmware que solo se verifican en hardware declaran `Pruebas: placa: <procedimiento>`. Ver DT-3 y PA-3.

@@ -1,10 +1,12 @@
 ---
 name: "Java: fase de pruebas"
 description: "Use when editing or creating Java code, tests, JUnit, Mockito, Selenium, JMeter, load tests, or Spring tests. Obligatorio proponer y documentar pruebas, sobre todo las de carga, antes de dar un cambio por cerrado."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml,jmx}"
+applyTo: "**/*.java, **/*.jmx"
 ---
 
 # Fase de pruebas
+
+> **Autoría (TDD).** Las pruebas unitarias las escribe el Probador funcional **antes** de implementar, en modo *pruebas unitarias*, siguiendo estas reglas y las de `java-junit.instructions.md`. El programador las hace pasar y no las crea ni las modifica (el arnés lo impide); el bloque de pruebas del plan sigue siendo suyo para lo que no es unitario.
 
 Las pruebas son una fase del cambio, no un añadido opcional al final. Un comportamiento nuevo o modificado no está terminado si no se ha propuesto, por escrito, cómo se comprueba.
 

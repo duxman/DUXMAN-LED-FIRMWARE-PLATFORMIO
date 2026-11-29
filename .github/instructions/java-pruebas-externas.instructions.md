@@ -1,7 +1,7 @@
 ---
 name: "Java: Selenium y JMeter"
 description: "Use when proposing or editing Selenium browser tests, JMeter load tests, .jmx plans, or external Java tests. Selenium 4 para el navegador; JMeter 5.6 en CLI para carga. No usar el IDE grabado, Selenium RC ni JMeter 2 como suite."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml,jmx}"
+applyTo: "**/src/test/**/*.java, **/*.jmx"
 ---
 
 # Pruebas externas y de carga
@@ -14,7 +14,7 @@ Estas pruebas se proponen. No se añaden ni se ejecutan sin autorización. Nunca
 
 Sirve para un flujo que el usuario ve en el navegador y que una unitaria o un slice no puede demostrar. No sirve para carga, ni para medir rendimiento, ni para sustituir la unitaria.
 
-- Selenium 4, WebDriver y el protocolo W3C. Fuera de Spring Boot, la línea 4 actual: el 2026-10-09 la publicación Java era la 4.51.0. Dentro de Boot no se pisa el BOM: Boot 4.1 gestiona Selenium 4.43.0.
+- Selenium 4, WebDriver y el protocolo W3C. Dentro de Spring Boot no se pisa el BOM, que gestiona Selenium. Fuera de Boot, la versión exacta de la línea 4 se elige según «Versiones de librerías» de [java-version.instructions.md](java-version.instructions.md).
 - El driver lo resuelve Selenium Manager. No se descarga un driver a mano ni se documenta una ruta fija como paso normal.
 - Una prueba, un navegador nuevo, sin estado compartido con otra prueba. Al terminar se cierra el driver aunque la prueba falle.
 - La pantalla se representa con un page object. El test dice el flujo; el page object dice cómo se localiza.
@@ -41,7 +41,7 @@ La propuesta, antes de crear el plan, dice:
 Si se autoriza a crear el plan:
 
 - El plan vive en el repositorio (`.jmx`), no solo en una sesión de la GUI. Junto a él, un texto con objetivo, carga, criterio y qué no mide.
-- Herramienta: la última 5.6 publicada. El 2026-11-01 la página de cambios de `jmeter.apache.org` seguía en 5.6.3. No se inventa una 5.7 ni se genera un plan de la 2.11. Para ejecutarla se recomienda Java 17 o superior.
+- Herramienta: la última publicada de la línea 5.6, comprobada en la página de cambios de `jmeter.apache.org` en el momento de proponer el plan. No se inventa una versión posterior ni se genera un plan de la 2.11. Para ejecutarla se recomienda Java 17 o superior.
 - La ejecución real es en consola (`-n`), con resultados CSV y el informe HTML. La GUI solo sirve para diseñar. Un listener de depuración, en particular el árbol de resultados, no forma parte de la ejecución de carga.
 - Host, hilos, rampas y credenciales son propiedades (`-J` o un CSV). No hay secretos dentro del plan ni en el repositorio.
 - Pocas afirmaciones, y baratas. Un script intensivo es Groovy JSR223, con el script compilado en caché. Dentro de ese script no se interpola `${var}`; se lee la variable con la API. No BeanShell ni JavaScript para esa carga.

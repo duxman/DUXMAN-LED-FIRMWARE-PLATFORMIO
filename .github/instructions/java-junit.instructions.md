@@ -1,7 +1,7 @@
 ---
 name: "Java: JUnit y Mockito"
 description: "Use when writing or editing Java unit tests, JUnit Jupiter, Mockito, Spring Boot tests, or test doubles. JUnit 6 y Mockito 5; no generar JUnit 4, Vintage, ni @MockBean."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
+applyTo: "**/src/test/**/*.java"
 ---
 
 # Pruebas unitarias
@@ -10,8 +10,8 @@ Criterio extraído el 2026-11-01 de *JUnit Programming Cookbook* y *Mockito Prog
 
 ## Versión
 
-- Código Java sin Spring: JUnit Jupiter de la línea 6 actual. El 2026-11-01 la guía de usuario era la 6.1.3. No se fija una versión a ojo si el proyecto ya la declara.
-- Proyecto Spring Boot: no se pisa el BOM. La documentación de Boot 4.1 gestiona `junit-jupiter` 6.0.3 y `mockito-core` 5.23.0. No se sube a mano a una Jupiter o un Mockito más nuevos.
+- Código Java sin Spring: JUnit Jupiter de la línea 6 y Mockito de la línea 5. La versión exacta se elige según «Versiones de librerías» de [java-version.instructions.md](java-version.instructions.md).
+- Proyecto Spring Boot: no se pisa el BOM, que gestiona `junit-jupiter` y `mockito-core`. No se sube a mano a una Jupiter o un Mockito más nuevos.
 - El motor Vintage está obsoleto. No se añade para escribir tests nuevos. Solo se menciona si hay una suite JUnit 3 o 4 que aún no se ha migrado, y esa migración es un incremento aparte.
 
 ## Cómo se escribe

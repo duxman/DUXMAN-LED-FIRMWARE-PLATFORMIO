@@ -1,7 +1,7 @@
 ---
 name: "Java: patrones de diseño"
 description: "Use when designing, creating, or changing Java object structure, creational, structural, or behavioral design patterns, factories, builders, adapters, observers, strategies, or class collaboration. Obligatorio para calidad de diseño. No consultar el PDF: estas reglas ya están extraídas."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
+applyTo: "**/*.java"
 ---
 
 # Patrones de diseño
@@ -11,6 +11,14 @@ Extraído el 2026-10-31 desde *Java Design Patterns* (Rohit Joshi). Texto propio
 Un patrón es una solución reutilizable a un problema recurrente, no un diseño terminado que se pegue tal cual. Se usa solo si el problema encaja con la regla de abajo y con el código existente. Si no encaja, se dice que ninguno aplica y se escribe el código más simple. No se mete un patrón en un cambio pequeño que no lo necesita.
 
 Al usarlo, nombrarlo en el plan y en el Javadoc del tipo que lo encarna, con el problema que resuelve.
+
+## En Spring
+
+- **Strategy con inyección:** las variantes se declaran como beans que implementan una interfaz con su clave, y el consumidor recibe un `Map<Clave, Estrategia>` construido desde la `List` que inyecta Spring. Añadir una variante es añadir una clase, no tocar un `switch`. Clave desconocida: excepción de dominio, nunca `null`.
+- **Adapter para sistemas legados o de terceros** (SOAP, protocolos propios): traduce el modelo y los errores ajenos al modelo y las excepciones del dominio. Nada del sistema ajeno se filtra al resto del código.
+- **Observer con eventos de aplicación:** `ApplicationEventPublisher` y `@TransactionalEventListener(phase = AFTER_COMMIT)` para reaccionar solo si la transacción se confirmó. Si la reacción no puede perderse (avisar a otro sistema, cobrar), un evento en memoria no basta: se usa Outbox.
+- **Transactional Outbox:** el cambio de negocio y el evento se escriben en la misma transacción local, en una tabla de salida. Un proceso aparte lo publica y lo marca, y los consumidores son idempotentes porque puede llegar dos veces. Evita la doble escritura (base de datos y cola) que deja los dos sistemas descuadrados si uno falla.
+- **Builder:** para datos inmutables, `record` (con un constructor compacto que valide); un builder solo cuando hay muchos campos opcionales. Lombok solo si el proyecto ya lo usa.
 
 ## Cómo elegir
 

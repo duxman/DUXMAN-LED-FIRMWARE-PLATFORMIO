@@ -5,9 +5,15 @@ description: 'Guía operativa de Graphify para memoria, arquitectura y coordinac
 
 # Instrucciones de Graphify para memoria arquitectónica y agentes
 
+Fuente única de las reglas del grafo. Los agentes la referencian; no copian este texto.
+
 ## 1. Propósito del grafo de conocimiento
 
-El grafo de conocimiento de Graphify es la memoria estructural del repositorio. Debe considerarse una fuente de verdad del sistema antes de programar, refactorizar o responder sobre la arquitectura.
+El grafo de conocimiento de Graphify es la **memoria estructural** del repositorio: qué existe y de qué depende. Es el punto de partida obligatorio antes de programar, refactorizar o responder sobre la arquitectura.
+
+El grafo es una foto del código en el commit desde el que se generó (`Built from commit` en el informe). Si el grafo y el código real difieren, **manda el código**: se avisa de que el grafo está desactualizado y se propone `graphify update .`.
+
+`graphify-out/` es salida generada. No se edita a mano y no guarda decisiones: el qué se decidió y por qué va a la memoria de decisiones definida en [proceso-comun.instructions.md](proceso-comun.instructions.md) («Memoria del repositorio»).
 
 Cuando se ejecuta `graphify update .`, la herramienta procesa el AST del proyecto y genera en `graphify-out/`:
 
@@ -17,10 +23,13 @@ Cuando se ejecuta `graphify update .`, la herramienta procesa el AST del proyect
 
 ## 2. Regla operativa obligatoria
 
-- Antes de generar código, refactorizar o responder sobre la estructura del proyecto, consulta siempre `graphify-out/GRAPH_REPORT.md` y, si hace falta, `graphify-out/graph.json`.
-- Si el cambio toca arquitectura, dependencias, APIs, flujo, módulos, hardware, configuración o lógica de negocio, debe ejecutarse `graphify update .` y reflejarse en `graphify-out/` antes de cerrar la tarea.
-- La memoria viva del proyecto no puede quedarse desactualizada mientras el código cambia.
-- Cualquier decisión importante debe quedar registrada también en `README.md` y en la memoria del repositorio.
+- Antes de generar código, refactorizar o responder sobre la estructura del proyecto, consulta `graphify-out/GRAPH_REPORT.md` y, si hace falta, `graphify-out/graph.json`.
+- Cuánto grafo toca lo fija la escala de [proceso-comun.instructions.md](proceso-comun.instructions.md): en un cambio **trivial** ni se consulta ni se actualiza; en uno **normal** se consulta y la actualización puede quedar anotada como pendiente; en uno **relevante** se consulta y se actualiza antes de cerrar.
+- No dupliques funciones, utilidades o clases que ya existan descritas en el reporte.
+- Si vas a modificar una función o clase existente, verifica en el reporte qué otros módulos dependen de ella para evitar romper referencias.
+- Si el cambio toca arquitectura, dependencias, APIs, flujo, módulos, hardware, configuración o lógica de negocio, el cambio es relevante: debe ejecutarse `graphify update .` y reflejarse en `graphify-out/` antes de cerrar la tarea.
+- La memoria estructural no puede quedarse desactualizada mientras el código cambia.
+- Las decisiones importantes no se registran aquí ni en `graphify-out/`, sino en la memoria de decisiones del repositorio.
 
 ## 3. Patrón de automatización del grafo
 
@@ -100,12 +109,6 @@ En flujos con múltiples agentes, la arquitectura debe organizarse así:
 
 ## 7. Regla final del repositorio
 
-Cada vez que se haga una modificación relevante, el agente debe dejar escrito en la memoria y en la documentación del proyecto:
-
-- qué decisión se tomó,
-- por qué se tomó,
-- qué impacto tiene sobre el sistema,
-- qué archivos o módulos se vieron afectados,
-- y si el grafo se actualizó para reflejar el nuevo estado.
+Cada modificación relevante se cierra con el bloque de cierre de [proceso-comun.instructions.md](proceso-comun.instructions.md) (punto 10), que incluye la línea **Grafo**: si se actualizó para reflejar el nuevo estado.
 
 Si no se puede demostrar que Graphify está actualizado, la tarea no está completamente cerrada.

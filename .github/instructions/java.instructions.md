@@ -8,41 +8,51 @@ applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
 
 Estas reglas aplican al crear o modificar código y configuración Java. No se relajan por prisa ni por un pedido amplio.
 
-## Premisas
+El proceso de trabajo (alcance, aviso antes de eliminar, fases atómicas, comandos solo con autorización, prácticas declaradas y bloque de cierre) está en [proceso-comun.instructions.md](proceso-comun.instructions.md), y el grafo en [graphify.instructions.md](graphify.instructions.md). Aquí solo va lo propio de Java. Cada regla está escrita en un único sitio.
 
-- Todo queda escrito: Javadoc en tipos y miembros públicos o de API; comentario breve solo para el porqué que el código no muestra; resumen del cambio (qué, por qué, archivos, documentación añadida). Sin comportamiento implícito ni TODOs vacíos.
-- Con cada desarrollo es obligatorio actualizar el RELEASE_NOTES (o CHANGELOG), el README y toda la documentación necesaria del proyecto. Un desarrollo no está terminado si no se actualizan estos documentos.
-- Antes de eliminar código, avisar qué se quita, por qué y qué deja de existir. No borrar hasta autorización explícita.
-- División en fases con cambios atómicos y pequeños. Todo desarrollo se descompone obligatoriamente en fases e incrementos atómicos para que cada parte se pueda probar de forma sencilla e independiente. Un pedido grande se parte. No reordenar, renombrar ni limpiar lo que no se pidió.
-- Versionado y trazabilidad para auditoría en código y configuración. Todo elemento de código o configuración debe ir correctamente versionado y documentado mediante comentarios que no alteren la ejecución (encabezado Javadoc/comentario de archivo/bloque de configuración). Es obligatorio incluir la fecha (AAAA-MM-DD), versión y el detalle de los cambios realizados para auditoría. Toda versión válida autoincrementa su versión siguiendo la convención de software (SemVer: MAJOR.MINOR.PATCH).
-- Registro y logging adecuado. El logging debe usar los niveles adecuados: INFO (pasos importantes del desarrollo y negocio), DEBUG (trazabilidad de pasos de ejecución) y TRACE (monitorización exhaustiva paso a paso). Es obligatorio que quede trazado en fichero con rotación diaria y tamaño máximo de fichero (SLF4J + Logback).
-- Si un cambio puede quitar funcionalidad (firma, condición, valor por defecto, consulta, mapeo, flujo), parar, describir el riesgo y esperar autorización.
-- Ningún comando sin autorización explícita, tampoco compilar o lanzar tests. Proponer el comando exacto, su efecto, y esperar un sí.
-- Identificadores en inglés y convenciones habituales de Java, salvo que el código existente ya use otro criterio. Comunicación y documentación en el idioma del usuario.
+## Premisas propias de Java
 
-## Prácticas declaradas
+- **Documentación en código.** Estándar completo de [documentacion-codigo.instructions.md](documentacion-codigo.instructions.md): Javadoc en todo tipo y método (salvo los triviales) y comentarios dentro del código que explican qué hace y para qué sirve. El resumen del cambio dice qué, por qué, archivos y documentación añadida.
+- **Documentación del proyecto.** Con cada desarrollo es obligatorio actualizar el `RELEASE_NOTES` (o `CHANGELOG`), el `README`, la memoria de decisiones y toda la documentación necesaria, en la medida que fija la escala del cambio del proceso común. Un desarrollo no está terminado si no se actualizan.
+- **Versionado y trazabilidad para auditoría.** Todo elemento de código o configuración lleva cabecera. Estos metadatos no alteran la lógica ejecutable.
+  - **Cabecera mínima de todo archivo de código** (decidida por el usuario el 2026-11-14), en el comentario de cabecera:
+    1. **Versión del archivo** (SemVer `MAJOR.MINOR.PATCH`): empieza en `1.0.0` y sube cada vez que el archivo cambia: PATCH corrige, MINOR añade sin romper, MAJOR cambia un contrato público.
+    2. **Fecha y hora de la última modificación** (`AAAA-MM-DD HH:MM ±HH:MM`). **No las escribes tú**: pones una cualquiera y la estampa el sistema con `py -3 tools/check_cabecera.py --git --estampar` al cerrar la tarea; el validador rechaza una hora futura o que no coincida con la fecha real del archivo.
+    3. **Función del archivo**: una o dos líneas que dicen qué hace y para qué sirve.
+    4. **Último cambio**: una línea. El historial no se acumula en el archivo: vive en el `CHANGELOG` (o `RELEASE_NOTES`) y en el control de versiones.
+  - Un formato que no admite comentarios (JSON, por ejemplo) no lleva cabecera: su cambio se registra en el `CHANGELOG` (o `RELEASE_NOTES`) nombrando el archivo.
+- **Registro de decisiones (ADR / memoria).** Cada decisión tomada, su justificación y su impacto técnico se registran en la memoria de decisiones del repositorio (ruta y reglas en «Memoria del repositorio» del proceso común; por defecto, `doc/decisiones-arquitectura.md`), para reutilizarlas, optimizar futuros agentes y auditar la evolución de las reglas.
+- **Cambios de riesgo en Java.** A efectos del punto 4 del proceso común, cuenta cambiar una firma, una condición, un valor por defecto, una consulta, un mapeo o un flujo.
+- **Versiones fijadas.** No se cambia el `release` de Java ni la versión de Spring Boot de un proyecto que ya los fija sin autorización.
+- **Convenciones.** Identificadores en inglés y convenciones habituales de Java, salvo que el código existente ya use otro criterio.
+- **Sin guía de estilo inventada.** El baseline es lo escrito en las instrucciones. Lo demás se pregunta o se extrae cuando el usuario indique el documento.
+- **Logging, pruebas, patrones, versión y Spring** tienen cada uno su archivo (ver el registro). No se resumen aquí.
 
-Añadir aquí cada práctica nueva que declare el usuario, con fecha. No inventar prácticas en esta lista. Si una práctica nueva contradice otra, preguntar cuál manda y escribir la resolución.
+## Prácticas declaradas (registro)
 
-- 2026-10-31: Documentar siempre. Todo comportamiento y toda decisión de implementación quedan escritos en código y en el resumen del cambio.
-- 2026-10-31: Seguir las reglas de programación y las buenas prácticas que el usuario vaya declarando. Hasta que estén en esta lista, no se dan por hechas.
-- 2026-10-31: Avisar antes de eliminar código. El borrado requiere autorización.
-- 2026-10-31: No hacer cambios grandes de una vez.
-- 2026-10-31: Si hay riesgo de borrar funcionalidad, pedir autorización antes de editar.
-- 2026-10-31: Ejecutar comandos solo con autorización explícita.
-- 2026-10-31: Los PDF no se guardan como referencia viva. De cada PDF que el usuario indique se extraen solo las reglas necesarias y se escriben en `.github/instructions/`. No se copia el documento ni se vuelve a consultar para programar.
-- 2026-10-31: Los patrones de diseño son obligatorios como criterio de calidad. Están en [java-patrones.instructions.md](java-patrones.instructions.md). Se usa un patrón solo si el problema encaja; si no, se dice que ninguno aplica.
-- 2026-10-31: Lo básico de Java es obligatorio para la calidad del código, aunque ya se conozca. Está en [java-basico.instructions.md](java-basico.instructions.md).
-- 2026-10-31: El último LTS es Java 25 y es lo que se prefiere en código nuevo. Java 21 es el estándar mínimo, no el techo. No se genera código obsoleto ni inseguro. Está en [java-version.instructions.md](java-version.instructions.md). No se cambia el `release` de un proyecto ya fijado sin autorización.
-- 2026-10-31: El objetivo es Spring Boot 4, no los tutoriales viejos de Spring. El criterio está en [java-spring.instructions.md](java-spring.instructions.md) y [java-spring-data.instructions.md](java-spring-data.instructions.md). No se cambia la versión de Boot de un proyecto ya fijado sin autorización.
-- 2026-11-01: En el ecosistema Spring, Spring Boot es siempre lo preferido por defecto frente a Spring suelto, por ser más sencillo y óptimo. No se montan aplicaciones con Spring Framework desnudo ni infraestructura manual que Boot resuelva con autoconfiguración y starters.
-- 2026-11-01: Todo desarrollo propuesto debe dividirse obligatoriamente en fases compuestas por cambios atómicos y pequeños. Es requisito indispensable para que las piezas sean atómicas y se puedan probar de manera fácil, aislada y progresiva.
-- 2026-11-01: Versionado obligatorio para auditoría. Todo archivo de código o configuración debe incluir en sus comentarios de cabecera la versión (con autoincremento semántico SemVer en cada versión válida), la fecha del cambio y la descripción de los cambios realizados, garantizando trazabilidad y auditoría sin afectar la ejecución.
-- 2026-11-01: Con cada desarrollo es obligatorio actualizar el RELEASE_NOTES (o CHANGELOG), el README y toda la documentación necesaria del proyecto. Un desarrollo no se da por cerrado si no se actualizan estos documentos.
-- 2026-11-01: Logging estructurado en niveles y trazabilidad en fichero. Uso estricto de INFO (pasos importantes del desarrollo), DEBUG (trazado de pasos) y TRACE (monitorización detallada de cada paso). Obligatorio configurar salida y trazado en fichero con rotación diaria y límite de tamaño máximo. Detalle en [java-logging.instructions.md](java-logging.instructions.md).
-- 2026-11-01: Log especial de auditoría de rendimiento y tiempos. Cuando el usuario lo solicite para estudiar retardos, velocidad o puntos críticos, se implementará un registro específico de auditoría con nombre de la función/desarrollo, tiempo total y desglose por pasos, sin alterar la lógica de negocio.
-- 2026-11-01: Registro de decisiones y el porqué (ADR / Memoria). Es obligatorio registrar en la memoria del repositorio y en `doc/decisiones-arquitectura.md` cada decisión tomada, su justificación y su impacto técnico, para permitir su reutilización, optimizar futuros agentes y auditar la evolución de las reglas.
-- 2026-11-01: Las pruebas son una fase del cambio. Se proponen y se documentan siempre; la de carga se propone aparte y no se omite en silencio. Unitarias con JUnit Jupiter 6 y Mockito 5; navegador con Selenium 4; carga con JMeter 5.6 en consola. Está en [java-pruebas.instructions.md](java-pruebas.instructions.md), [java-junit.instructions.md](java-junit.instructions.md) y [java-pruebas-externas.instructions.md](java-pruebas-externas.instructions.md). No se ejecutan sin un sí.
+Registro fechado de lo que el usuario ha declarado. Añadir aquí una fila por cada práctica nueva; el texto de la regla se escribe una sola vez, en el archivo de la última columna. No inventar prácticas en esta lista. Si una práctica nueva contradice otra, preguntar cuál manda y escribir la resolución.
+
+| Fecha | Práctica declarada | Dónde vive la regla |
+|---|---|---|
+| 2026-10-31 | Documentar siempre: comportamiento y decisiones quedan escritos en código y en el resumen del cambio. | `proceso-comun` §2 · Premisas |
+| 2026-10-31 | Seguir las reglas y buenas prácticas que el usuario declare; hasta que estén escritas no se dan por hechas. | `proceso-comun` §7 |
+| 2026-10-31 | Avisar antes de eliminar código; el borrado requiere autorización. | `proceso-comun` §3 |
+| 2026-10-31 | No hacer cambios grandes de una vez. | `proceso-comun` §5 |
+| 2026-10-31 | Si hay riesgo de borrar funcionalidad, pedir autorización antes de editar. | `proceso-comun` §4 · Premisas |
+| 2026-10-31 | Ejecutar comandos solo con autorización explícita. | `proceso-comun` §6 |
+| 2026-10-31 | Los PDF no son referencia viva: se extraen las reglas a `.github/instructions/` y no se vuelven a consultar. | «Cómo procesar un PDF nuevo» |
+| 2026-10-31 | Patrones de diseño obligatorios como criterio de calidad; solo si el problema encaja. | [java-patrones.instructions.md](java-patrones.instructions.md) |
+| 2026-10-31 | Lo básico de Java es obligatorio para la calidad, aunque ya se conozca. | [java-basico.instructions.md](java-basico.instructions.md) |
+| 2026-10-31 | Java 25 (último LTS) preferido en código nuevo; Java 21 es el mínimo, no el techo; nada obsoleto ni inseguro. | [java-version.instructions.md](java-version.instructions.md) · Premisas |
+| 2026-10-31 | El objetivo es Spring Boot 4, no los tutoriales viejos de Spring. | [java-spring.instructions.md](java-spring.instructions.md) · [java-spring-data.instructions.md](java-spring-data.instructions.md) · Premisas |
+| 2026-11-01 | Spring Boot preferido por defecto frente a Spring suelto. | [java-spring.instructions.md](java-spring.instructions.md) |
+| 2026-11-01 | Todo desarrollo se divide en fases de cambios atómicos y pequeños, comprobables de forma aislada. | `proceso-comun` §5 |
+| 2026-11-01 | Versionado obligatorio de cabecera para auditoría (SemVer, fecha, cambios). | Premisas |
+| 2026-11-01 | Actualizar RELEASE_NOTES (o CHANGELOG), README y documentación con cada desarrollo. | Premisas |
+| 2026-11-01 | Logging por niveles (INFO, DEBUG, TRACE) y trazado en fichero con rotación diaria y tamaño máximo. | [java-logging.instructions.md](java-logging.instructions.md) |
+| 2026-11-01 | Log especial de auditoría de rendimiento y tiempos, cuando el usuario lo solicite. | [java-logging.instructions.md](java-logging.instructions.md) |
+| 2026-11-01 | Registro de decisiones y su porqué (ADR / memoria). | Premisas · `doc/decisiones-arquitectura.md` |
+| 2026-11-01 | Las pruebas son una fase del cambio; la de carga se propone aparte y no se omite en silencio; no se ejecutan sin un sí. | [java-pruebas.instructions.md](java-pruebas.instructions.md) · [java-junit.instructions.md](java-junit.instructions.md) · [java-pruebas-externas.instructions.md](java-pruebas-externas.instructions.md) |
 
 ## Cómo procesar un PDF nuevo
 
@@ -66,3 +76,15 @@ Cuando el usuario señale un PDF:
 - 2026-11-01: Selenium y JMeter, desde *Selenium Programming Cookbook* y *JMeter Tutorial*. Criterio sí; IDE grabado, Selenium RC y JMeter 2.11 no. Archivo: `java-pruebas-externas.instructions.md`.
 - 2026-11-01: Niveles de log (INFO, DEBUG, TRACE) y trazado en fichero con rotación diaria y tamaño máximo. Archivo: `java-logging.instructions.md`.
 - 2026-11-01: Registro de decisiones de arquitectura y su justificación (el porqué). Archivo: `doc/decisiones-arquitectura.md`.
+- 2026-11-13: Manuales aportados por el usuario (`KNOWLEDGE_JAVA_SPRINGBOOT`, `KNOWLEDGE_DESIGN_PATTERNS`, `KNOWLEDGE_OBSERVABILITY_RESILIENCE`, cuatro versiones de cada uno). Se ha extraído y unido lo útil: API REST y errores con `ProblemDetail`, resiliencia, N+1 y bloqueos (`java-spring.instructions.md`, `java-spring-data.instructions.md`), patrones en Spring (`java-patrones.instructions.md`) y observabilidad (`observabilidad.instructions.md`). **Correcciones**, porque sus ejemplos «correctos» no lo eran:
+  - Estaban escritos para Spring Boot 3, Java 21 y JUnit 5; se adaptan a la práctica declarada (Spring Boot 4, Java 25 preferido, JUnit 6).
+  - RFC 7807 → RFC 9457.
+  - Los bloqueos pesimistas, sin orden fijo, se interbloquean.
+  - El interceptor de traza fijaba el identificador en otra conexión del pool.
+  - Los reintentos de pagos no tenían clave de idempotencia.
+  - El fallback decía «encolado» sin encolar.
+  - `RestTemplate` → `RestClient`.
+  - Los reintentos nativos de Spring Framework 7 sustituyen a Spring Retry.
+  
+  Los manuales no son referencia viva.
+| 2026-11-18 | Estándar de documentación en el código: Javadoc en todo tipo y método y comentarios internos que explican qué hace y para qué sirve, en lenguaje humano. Sustituye al «comentario solo para el porqué». | [documentacion-codigo.instructions.md](documentacion-codigo.instructions.md) |

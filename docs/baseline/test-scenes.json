@@ -40,6 +40,32 @@
         "primaryColors": ["#FF0000", "#00FF00", "#0000FF"],
         "backgroundColor": "#000000"
       }
+    },
+    "polar_ice": {
+      "_description": "Polar Ice con los parametros de smooth. Anadida en T-06 (2026-11-29) para la dispersion de la puerta de RF-11.",
+      "payload": {
+        "power": true,
+        "brightness": 120,
+        "effect": "polar_ice",
+        "sectionCount": 3,
+        "effectSpeed": 24,
+        "effectLevel": 3,
+        "primaryColors": ["#FF4D00", "#FFD400", "#002BFF"],
+        "backgroundColor": "#020202"
+      }
+    },
+    "trig_ribbon": {
+      "_description": "Trig Ribbon (efecto de audio) con los parametros de show. Anadida en T-06 (2026-11-29) para la dispersion de la puerta de RF-11.",
+      "payload": {
+        "power": true,
+        "brightness": 170,
+        "effect": "trig_ribbon",
+        "sectionCount": 4,
+        "effectSpeed": 56,
+        "effectLevel": 6,
+        "primaryColors": ["#FF0040", "#00FF80", "#0040FF"],
+        "backgroundColor": "#000000"
+      }
     }
   },
   "howToApply": {

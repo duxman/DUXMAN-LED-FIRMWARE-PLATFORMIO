@@ -1,0 +1,16 @@
+{
+  "url": "http://192.168.1.50",
+  "puerto_serie": "COM5",
+  "baudios": 115200,
+  "entorno": "esp32dev",
+  "hay_tira": false,
+  "debug_activo": false,
+  "presupuesto_leds": null,
+  "rnf8_bloquea": false,
+  "rnf8_minutos": 60,
+  "probar_1mb": false,
+  "ddp_tipo": 1,
+  "semilla_fuzz": 20261129,
+  "golden_comando": ["python.exe", "tools/golden_efectos.py", "--comparar"],
+  "efectos": {}
+}

@@ -1,0 +1,1352 @@
+# Tareas: Efectos, driver LED y validación GPIO (tres entregas)
+
+- **Análisis de origen:** `doc/analisis/2026-11-28-efectos-y-gpio.md` (aprobado, opción C del comité). Arquitectura: `doc/arquitectura/2026-11-28-efectos-y-gpio.md` (DA-1 a DA-12, aprobada). Diseño del código existente: `doc/diseno/firmware-duxman-led.md`.
+- **Estado del documento:** cuestionado
+- **Creado:** 2026-11-28
+- **Cuestionamiento:** acta de las dos rondas en «Cambios» de este documento; la entrada de la memoria de decisiones (`doc/decisiones-arquitectura.md`) la escribe el Orquestador al aprobarse.
+
+## Resumen
+
+Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, R1–R5, G1–G4, G6) en tres entregas con UAT, versión SemVer y CHANGELOG propios, más una fase F0 de preparación (documentación unificada, baseline en ESP32 DevKit, entorno `native` y extracción de la lógica de píxel). La entrega 1 corrige lo visible (suma saturada, blur simétrico, ganancia reactiva, transiciones, cuarta salida de Audio Spectrum), añade el diagnóstico (`showCount`, volcado por Serie) y cierra dos de las tres carreras del streaming (buffers y modo `sync`); la del driver no se corrige, se documenta (decisión del usuario, 2026-11-29), y el frame de otro tamaño se descarta. La 2 valida pines, choques, salidas y presupuesto en ESP32 y hace visible lo que el arranque restauró. La 3 cambia el render interno (buffer lógico persistente, estelas, gamma, tabla de salida con el brillo, R3, R2 con puerta, R4). G6 va en una fase propia y cortable.
+
+## Alcance
+
+**Incluye:** los 38 RF (36 + RF-37 y RF-38 de la ampliación del 2026-11-29) y los RNF del análisis, repartidos como dice su columna «Entrega»: F1 (RF-3, 4, 6, 7, 8, 9, 28, 30 y el cierre de dos carreras de RF-1), F2 (RF-15 a 21, 27, 31 a 34), F3 (RF-1, 2, 5, 10 a 14, 29, 35 a 38) y F4 (G6: RF-22 a 26). F0 es habilitadora.
+
+**No incluye:** FFT, bandas por filtros y cualquier cambio del procesado de audio (opción A del usuario, 2026-11-29); G5, G7, E6; G1 a G4 en ESP32-C3 y S3 (quedan como hoy); pruebas en placa de C3, S3 y del perfil Gledopto; segmentos virtuales, nuevos efectos, OTA, gamma configurable, lectura del sensor de temperatura, recuperación de `gpio` sin reflashear; un `ledCount` fuera del rango del tipo (PQ-2: queda como hoy).
+
+**Fuera de este documento** (pendientes de la propuesta de unificación `doc/propuesta-unificacion-docs.md`, candidatos a tareas futuras; no se fasean): F3 core/full (separación del sistema de archivos, pospuesta por el usuario); RAM mínima del baseline y tamaño de compilación de esp32s3 (se conservan como registro en T-02); efectos F3–F5 del roadmap (grouping/spacing, overlays, simulación de audio, presets, reverse/mirror del roadmap, freeze frame, metadatos por efecto); fases siguientes de la wiki (OTA con rollback, segmentos virtuales, editor de presets, sensores); causa y margen reales de la pila en OpenAPI (`dux-control`); reducir `docs/wiki/Roadmap.md` a un enlace y verificar que Postman cubre `/metrics` (propuestos y no encargados); archivar `docs/DUXMAN LED — Propuestas de efectos y GPIO.md` en `doc/analisis/` cuando el análisis cierre.
+
+## Requisitos
+
+| ID | Requisito | Origen en el análisis |
+|---|---|---|
+| RF-1 | E1+R1: un buffer lógico persistente por salida con color por píxel, creado al configurar; el canvas es una vista; el streaming no escribe en memoria liberada (30 s de DDP con una reconfiguración por segundo: sin reinicio y `heapMinFreeBytes` baja ≤ 2048 B). El cierre de las carreras (DA-5) va en la entrega 1; el resto, en la 3. **Decisión del usuario, 2026-11-29:** la carrera del driver (DA-5 (a)) no se corrige: se documenta como limitación conocida (T-19, T-22, T-65); el descarte del frame de otro tamaño (DA-5 (d)) se hace sin ese mutex (T-19). Por tanto el criterio de 30 s de DDP con reconfiguración (UAT-1) no está garantizado: se mide y se anota en T-65, no bloquea (PQ-4; el Analista ya ajustó RF-1 y UAT-1). | §Requisitos funcionales RF-1 |
+| RF-2 | E1: estela persistente en Gradient Meteor, Scanning Pulse y Triple Chase: canal = `max(fondo, estela)`, atenuación por tiempo (`fade = 24 − 6·levelNorm` por 25 ms), vuelta al fondo en ≤ 60 pasos; barrido V 0..255 × fade 18..24. | RF-2 |
+| RF-3 | E2: `addPixel` satura cada canal en 255; byte alto a 0. | RF-3 |
+| RF-4 | E3: `blur` con núcleo de 3 puntos simétrico; byte alto a 0. | RF-4 |
+| RF-5 | E4: gamma 2,2 (tabla existente) en toda salida con color por píxel, salvo el streaming. | RF-5 |
+| RF-6 | E5: `reactiveGain(min,max)` dentro de [min,max] del llamador; ganancia total nunca por encima del brillo elegido (tope B/255 en la entrega 1, 1 en la 3). | RF-6 |
+| RF-7 | E7: la transición guarda el frame saliente sin límite de potencia ni gamma y mezcla sobre frames sin limitar; el límite se aplica una vez. | RF-7 |
+| RF-8 | E7: como mucho un `show()` por salida y ciclo, también en transición. | RF-8 |
+| RF-9 | E8: Audio Spectrum con 4 salidas dibuja también la cuarta. | RF-9 |
+| RF-10 | R1: tabla por canal al enviar (gamma, brillo global, brillo propio, límite) en el orden de RN-3; el brillo global deja de aplicarse en los efectos y en `scaleRgb`. | RF-10 |
+| RF-11 | R2: tablas en lugar de `sinf`/`cosf`/`powf` en Lava Flow, Polar Ice y Trig Ribbon, solo si se cumple la puerta de medida; diferencia ≤ 2 sobre 255. | RF-11 |
+| RF-12 | R3: sacar de los bucles lo que no cambia entre píxeles; volcados idénticos con `audioLevel` 0 y 200. | RF-12 |
+| RF-13 | R4: no llamar a `show()` si el frame no cambió; refresco de 1000 ms; detector de 32 bits por salida. | RF-13 |
+| RF-14 | R5: memoria de render reservada al configurar, 0 reservas en `renderFrame`; fallo de reserva rechaza con `insufficient_memory` y conserva lo anterior; capacidad `max(ledCount, pico)`. | RF-14 |
+| RF-15 | G1 (ESP32): validación de pines con la tabla de RN-9; un valor fuera del rango del tipo se rechaza. | RF-15 |
+| RF-16 | G1 (ESP32): pines de solo entrada 34 a 39 rechazados como salida. | RF-16 |
+| RF-17 | G2 (ESP32): pin de arranque (0, 2, 12, 15) aceptado con aviso `boot_pin_output_<i>` en `warnings`. | RF-17 |
+| RF-18 | G3 (ESP32): choque entre salida LED, pines I2S del micrófono y sensor de temperatura rechazado sobre la configuración completa, `pin_conflict_<a>_<b>`. | RF-18 |
+| RF-19 | G4 (ESP32): más de 4 salidas se rechaza con `too_many_outputs`. | RF-19 |
+| RF-20 | G4 (ESP32): presupuesto de LEDs, `led_budget_exceeded`, y criterios de heap tras la configuración máxima. | RF-20 |
+| RF-21 | G1–G4: errores nuevos con el formato vigente, avisos en `warnings` aparte, códigos en el OpenAPI. | RF-21 |
+| RF-22 | G6: opción por salida «invertir sentido». | RF-22 |
+| RF-23 | G6: opción por salida «desplazamiento de inicio». | RF-23 |
+| RF-24 | G6: opción por salida «brillo propio». | RF-24 |
+| RF-25 | G6: opción por salida «espejo». | RF-25 |
+| RF-26 | G6: las cuatro opciones por API y perfiles, persistidas, con valores neutros si faltan. | RF-26 |
+| RF-27 | Micrófono: pines validados solo con micrófono activo; perfil Gledopto solo en ESP32; perfil por defecto neutro en C3 y S3. | RF-27 |
+| RF-28 | Diagnóstico: `showCount` por salida en `/metrics` y volcado por Serie de los píxeles tal como salen al bus. | RF-28 |
+| RF-29 | Streaming: brillo global, límite, G6 y R4; sin gamma; redondeo al más cercano. | RF-29 |
+| RF-30 | Entorno `native` con Unity para la lógica que no depende del hardware. | RF-30 |
+| RF-31 | Arranque con datos inválidos (ESP32): degrada por salida, conserva el resto de `gpio` y las demás secciones; perfil inválido descartado; Gledopto solo en ESP32. | RF-31 |
+| RF-32 | `bootWarnings` en `GET /api/v1/state`: hasta 8 códigos, sin persistir. | RF-32 |
+| RF-33 | `configRejectedCount` en `/metrics`; el reset no lo pone a cero. | RF-33 |
+| RF-34 | `heapLargestBlockBytes` en `/metrics`. | RF-34 |
+| RF-35 | Bandera de depuración por Serie solo con `DUX_DEBUG`: reloj congelado, semilla y `audioLevel` fijos. | RF-35 |
+| RF-36 | Golden de los 13 efectos de `visual-only` a brillo 30, 120 y 255, comparado byte a byte. | RF-36 |
+| RF-37 | Documentación de audio (ampliación 2026-11-29, opción A): `README.md`, `docs/wiki/Architecture.md`, `docs/wiki/Configuration-Schema.md` y las páginas de ayuda de la interfaz dejan de prometer FFT y espectro de frecuencias y describen el audio como nivel (RMS), beat y peak hold. No se añade FFT. | RF-37 (ampliación 2026-11-29), RN-17 |
+| RF-38 | `fftSize` reservado (ampliación 2026-11-29): `microphone.fftSize` se conserva sin efecto; `PATCH /microphone` con 512 responde 200 y con un valor fuera de {256, 512, 1024, 2048} responde `invalid_microphone_fft_size`, como hoy; la documentación y la interfaz dicen que no tiene efecto. | RF-38 (ampliación 2026-11-29), RN-17 |
+| RNF-1 | Rendimiento en ESP32 DevKit con las escenas del baseline: `fps` ≥ 40, `frameTimeAvgUs` ≤ 8000, `frameTimeMaxUs` ≤ 15000. | §Requisitos no funcionales RNF-1 |
+| RNF-2 | R2 (si se hace): mediana de `frameTimeAvgUs` posterior menor que la anterior en más que la dispersión; se anota, no bloquea. | RNF-2 |
+| RNF-3 | `heapFreeBytes` ≥ 30000 B y `heapLargestBlockBytes` ≥ mayor buffer + 8192 B con la configuración máxima. | RNF-3 |
+| RNF-4 | `renderStackWords` ≥ 128. | RNF-4 |
+| RNF-5 | Con un efecto 10 min, `heapMinFreeBytes` baja ≤ 2048 B respecto a los 60 s. | RNF-5 |
+| RNF-6 | Compilan `esp32dev`, `esp32c3supermini`, `esp32s3`, `esp32c3supermini_fastled` y `esp32c3supermini_digital`; al cerrar cada entrega. | RNF-6 |
+| RNF-8 | 50 ciclos de `PATCH /gpio` (1500 → 10 → 1500) en 60 min: `heapMinFreeBytes` baja ≤ 2048 B; se anota en la entrega 2 y bloquea desde la 3. | RNF-8 |
+
+## Decisiones técnicas
+
+| ID | Decisión | Alternativa descartada y por qué |
+|---|---|---|
+| DT-1 | Fases = entregas del comité: F1, F2 y F3 son las tres entregas (entregables, con UAT, versión y CHANGELOG propios). F0 prepara. F4 es G6 en fase propia para cortarla sin tocar F3; si se corta, sus cinco tareas pasan a `descartada` y el documento se cierra en F3. La versión de la entrega 3 se fija al cerrar F3; si se hace G6, F4 libera una versión más. | G6 dentro de F3: 28 tareas en una fase entregable y UAT única; cortar sería descartar cinco tareas dentro de ella. Riesgo reconocido (Cuestionador #7): F2 y F3 tienen 22 y 23 tareas con un solo cierre; si el usuario prefiere puntos de control a mitad de entrega, se refasea partiendo cada una en una fase no entregable y otra entregable (dos cierres más). **Riesgo aceptado por escrito por el usuario el 2026-11-29.** |
+| DT-2 | F0 solo con lo habilitador: unificación de `docs/`, baseline en `esp32dev` antes de tocar código (RS-8), entorno `native` y extracción de las operaciones de píxel actuales con su caracterización (diseño Z-1, Z-2, Z-3, Z-7). | Caracterizar dentro de cada entrega (como sugiere la tabla «Impacto» de la arquitectura): mezcla refactor y corrección en una tarea, contra el test de atomicidad. |
+| DT-3 | Tareas de driver, efectos, API y arranque: «Pruebas: placa: <procedimiento>», práctica declarada por el usuario el 2026-11-29 (PA-3, opción A): verificación en ESP32 DevKit con el paso escrito en la ficha, porque su lógica no es ejecutable en native (RI-21), más la compilación de los cinco entornos y los casos UAT de la verificación de fase. «tdd» solo donde hay lógica pura en `dux_logic` (también la decisión de envío de R4, la regla de degradación del arranque y el registro de avisos: T-25, T-39, T-50). `no aplica` se reserva a documentación, medición y revisión de código. | «manual: PF-n» en cada tarea de placa: valoración independiente por tarea, pero una sesión del Probador y del usuario por bloque. |
+| DT-14 | RF-37 y RF-38 (ampliación sin FFT) en una tarea propia de F3, T-73, anterior a T-67: solo cambia textos de documentación, ayuda de la interfaz y la descripción de `fftSize` en el OpenAPI; el código de validación no cambia. | Meterlas en T-67: seis criterios y mezcla de la liberación con cambios de la interfaz y del OpenAPI (test de atomicidad). Sumarlas a T-04: T-04 es de F0 y estos requisitos son de la entrega 3 (UAT-38 y UAT-39 se miden con el firmware de esa entrega). |
+| DT-13 | Los scripts que hablan con la placa (`tools/test-api.py`, `tools/api_referencia.py`, `tools/ddp_emisor.py`, `tools/golden_efectos.py`) los lanza el usuario en su terminal o los autoriza él en `.agentes/autorizados.json`; su salida queda en `log/` y el programador la lee. Donde una ficha diga que se ejecutan contra la placa o que «habla con la placa (lo pregunta el arnés)», rige esta decisión (Cuestionador #10: un script que hace HTTP o UDP no rodea la prohibición de red). | Que el agente los lance con «lo pregunta el arnés»: contradice la regla de T-06. |
+| DT-4 | Entrega 1 en el orden de la arquitectura: C-1 y `native` antes de corregir (T-09 a T-11); volcado (T-14) antes de RF-7 y RF-8; DA-5 en dos tareas (T-19 y T-20), una por carrera cerrada, independientes del resto; T-18 (carrera del driver) descartada por decisión del usuario del 2026-11-29: solo se documenta (aviso en T-19, limitación en T-22); el descarte del frame de otro tamaño pasa a T-19. | Una sola tarea para DA-5: dos cierres con dos verificaciones distintas. Tomar el mutex de CoreState en el streaming (T-18): descartado por el usuario. |
+| DT-5 | DA-4 en una sola tarea (T-15): quitar el `show()` de los 22 efectos y ponerlo en el gestor es un cambio mecánico único. | Dos tareas (13 visuales, 9 de audio): estado intermedio con dos `show()` por ciclo (RF-8 incumplido). |
+| DT-6 | Entrega 3 en escalones que nunca duplican brillo ni gamma: tabla de salida con gamma y brillo 255 neutro (T-51), transición dentro de `show()` (T-52), brillo global en la tabla (T-53) y streaming sin gamma (T-54). La mezcla de transición no escribe en el buffer lógico, para no destruir las estelas (DA-9). | Mover gamma, brillo, transición y streaming en una tarea: más de 30 archivos y ninguna verificación intermedia. |
+| DT-7 | RF-35 (bandera) es la primera tarea de funcionalidad de F3 y no se corta: RF-12 y RF-36 la necesitan (RI-20). Solo G6 es cortable. | Bandera al final y cortable (optimista:P-5): retira los criterios byte a byte de RF-12 y RF-36. |
+| DT-8 | Cada entrega termina con dos tareas: medir (RNF-1, 3, 4, 5, 6 y, en F2 y F3, RNF-8, contra el baseline de T-06; RS-9) y preparar la liberación (versión con `tools/version.py`, CHANGELOG, wiki, README). La documentación del proyecto va ahí; cada tarea documenta su código en su cabecera. | Documentar la wiki en cada tarea: fragmenta una documentación que se publica. |
+| DT-9 | R2 es condicional: T-61 mide la puerta; si no se cumple, el Orquestador pide refasear y T-62 y T-63 pasan a `descartada`. RF-11 y RNF-2 siguen cubiertos por T-61. | Fasear R2 como obligatoria: contradice la puerta de RF-11. |
+| DT-10 | Ver DA-2 y DA-12: librería local `firmware/lib/dux_logic/` y entorno `native` que no hereda la placa. | Ver ALT-4 y DA-12 del documento de arquitectura. |
+| DT-11 | Ver DA-3, DA-4 y DA-11: `frameColors_` sin límite, `show()` único con `showOutput(i)` y `showCount`, volcado por Serie. | Ver el documento de arquitectura. |
+| DT-12 | Ver DA-5 (b) y (c) (carreras del streaming, entrega 1 por PQ-1; (a) no se hace, decisión del usuario del 2026-11-29: el mutex de CoreState en el streaming no se añade y la carrera se documenta; (d) se mantiene sin ese mutex, en T-19), DA-6, DA-7, DA-8 y DA-10 (validación, presupuesto, arranque y memoria) y DA-9 (etapa de salida). | Ver el documento de arquitectura. |
+
+## Preguntas abiertas
+
+| ID | Pregunta | Bloquea |
+|---|---|---|
+| PA-1 | **Cerrada (usuario, 2026-11-29): ya hizo el cambio en `.agentes/`.** Planteamiento original: `.agentes/politica.json` da al Probador `test/**` y no `firmware/test/**` (el guardián compara la ruta desde la raíz del repositorio, así que `firmware/test/x` no casa con `test/**`), y el programador de firmware no tiene `firmware/test/**` en `no_escribe`. Sin cambio, el Probador no puede escribir las pruebas de las tareas tdd y el programador sí podría tocarlas. ¿Se añade `firmware/test/**` a `escribe` de `probador-funcional` y a `no_escribe` de `programador-arduino`? (`.agentes/` es zona protegida: lo hace el usuario.) | — |
+| PA-3 | **Cerrada (usuario, 2026-11-29): opción A.** Se declara la práctica «Pruebas: placa: <procedimiento>» (verificación en ESP32 DevKit con el paso escrito en la ficha) para las tareas de firmware que solo se verifican en placa; DT-3 la cita. Hecho por el usuario (2026-11-29): práctica escrita con fecha en `arduino.instructions.md` y `tools/check_tareas.py` acepta `placa:`. | — |
+| PA-4 | **Cerrada (usuario, 2026-11-29): sustituir.** `pin_conflict_output_<a>_output_<b>` sustituye a `duplicate_pin_outputs_<j>_<i>` (`Config.cpp:666-671`); es de uso propio, sin compatibilidad. Va a T-27 y al CHANGELOG (T-44). | — |
+| PA-5 | **Cerrada (usuario, 2026-11-29): ya creó `.agentes/version.json`.** Planteamiento original: `tools/version.py` lo necesita; `.agentes/` es zona protegida. T-05 conserva su propuesta de sitios por si hace falta contrastarla. | — |
+| PA-2 | **Cerrada (usuario, 2026-11-29): manda RF-1.** Un frame de tamaño distinto a la configuración vigente se descarta (no se rellena ni se recorta). Está en DA-5 (d) del documento de arquitectura (2026-11-29). **Vigente sin el mutex (usuario y Orquestador, 2026-11-29): la carrera del driver (DA-5 (a)) no se corrige, pero el descarte del frame de otro tamaño (DA-5 (d)) se mantiene sin tomar el mutex de CoreState; lo implementa T-19 y lo revisa T-65.** | — |
+
+## Fases
+
+| Fase | Objetivo | Entregable comprobable | Verificación de fase | Entregable | Estado |
+|---|---|---|---|---|---|
+| F0 | Preparar: unificar `docs/`, medir el baseline en ESP32 DevKit, crear el entorno `native` y extraer la lógica de píxel con su caracterización | `docs/` unificado, baseline de 5 escenas, `pio test -e native` en verde con la caracterización | Casos PF por preparar por el Probador: compilación de los cinco entornos (RNF-6), `pio test -e native`, enlaces de `docs/` resueltos | no | pendiente |
+| F1 | Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) | Suma saturada, blur simétrico, ganancia con tope, transición sin doble límite, un `show()` por ciclo, cuarta salida, `showCount`, volcado por Serie, buffers del streaming protegidos y modo `sync` sin lectura cruzada | UAT-3, 4, 6, 7, 8, 9, 28 y 30 (parte 1); métricas de las cinco escenas contra T-06, cada uno de los 22 efectos con volcado no vacío y `tools/test-api.py`; RNF-1, 3 (heap libre), 4, 5 y 6 medidos en T-21 | sí | pendiente |
+| F2 | Entrega 2 · Validación del ESP32 | Tabla de pines, avisos, choques, límite de salidas y presupuesto, micrófono, arranque que degrada, `bootWarnings`, `configRejectedCount`, `heapLargestBlockBytes` | UAT-15 a 21, 27, 30 (parte 2), 31, 32, 33, 34 y 37 (solo se mide y anota); regresión de F1 y de la API contra la referencia de T-23 | sí | pendiente |
+| F3 | Entrega 3 · Render interno | Buffer lógico persistente, estelas, gamma, tabla de salida con brillo, streaming por la tabla, R3, R2 con puerta, R4, bandera de depuración y golden | UAT-1, 2, 5, 10 a 14, 29, 30 (parte 3), 35, 36, 37 (ya bloquea), 38 y 39; regresión; RNF-1 a 6 y 8 medidos en T-66 | sí | pendiente |
+| F4 | G6 · Opciones por salida (cortable) | Invertir, desplazar, brillo propio y espejo por salida, por API y perfiles | UAT-22 a 26 y regresión de F3 (RNF-1) | sí | pendiente |
+
+## Tablero
+
+| ID | Fase | Tarea | Rol | Nivel | Depende de | Estado |
+|---|---|---|---|---|---|---|
+| T-01 | F0 | Fusionar los documentos históricos en la memoria de decisiones | programador-arduino | trivial | — | bloqueada: documentación: requiere fusión manual de MEMORIA_PROYECTO.md |
+| T-02 | F0 | Mover las medidas de la auditoría F0 a baseline | programador-arduino | trivial | — | bloqueada: desarrollo firmware: escala semanal |
+| T-03 | F0 | Borrar los tres documentos ya migrados | programador-arduino | normal | T-01, T-02 | bloqueada: desarrollo firmware: escala semanal |
+| T-04 | F0 | Corregir la documentación obsoleta de docs/ | programador-arduino | trivial | — | bloqueada: desarrollo firmware: escala semanal |
+| T-05 | F0 | Actualizar RELEASE_CHECKLIST al estándar de versión | programador-arduino | trivial | — | bloqueada: desarrollo firmware: escala semanal |
+| T-06 | F0 | Capturar el baseline en ESP32 DevKit | programador-arduino | normal | — | hecha |
+| T-07 | F0 | Crear el entorno native con la librería dux_logic | programador-arduino | relevante | T-06 | bloqueada: desarrollo firmware: escala semanal |
+| T-08 | F0 | Extraer las operaciones de píxel a la librería | programador-arduino | normal | T-07 | bloqueada: desarrollo firmware: escala semanal |
+| T-09 | F1 | Sumar con saturación en addPixel | programador-arduino | normal | T-08 | bloqueada: desarrollo firmware: escala semanal |
+| T-10 | F1 | Hacer simétrico el blur del lienzo | programador-arduino | normal | T-09 | bloqueada: desarrollo firmware: escala semanal |
+| T-11 | F1 | Limitar la ganancia reactiva al brillo elegido | programador-arduino | normal | T-10 | bloqueada: desarrollo firmware: escala semanal |
+| T-12 | F1 | Contar los show() por salida en el driver | programador-arduino | normal | T-06 | bloqueada: desarrollo firmware: escala semanal |
+| T-13 | F1 | Exponer showCount en las métricas | programador-arduino | normal | T-12 | bloqueada: desarrollo firmware: escala semanal |
+| T-14 | F1 | Volcar los píxeles de una salida por Serie | programador-arduino | normal | T-12 | bloqueada: desarrollo firmware: escala semanal |
+| T-15 | F1 | Llamar a show() una sola vez por ciclo | programador-arduino | normal | T-12, T-14 | bloqueada: desarrollo firmware: escala semanal |
+| T-16 | F1 | Guardar el frame sin límite de potencia | programador-arduino | relevante | T-14, T-15 | bloqueada: desarrollo firmware: escala semanal |
+| T-17 | F1 | Dibujar la cuarta salida de Audio Spectrum | programador-arduino | normal | T-14, T-15 | bloqueada: desarrollo firmware: escala semanal |
+| T-18 | F1 | Cerrar la carrera del driver en el streaming | programador-arduino | relevante | T-06 | descartada: el usuario decidió el 2026-11-29 no corregir esa carrera y solo documentarla |
+| T-19 | F1 | Proteger los buffers del streaming al redimensionarlos | programador-arduino | relevante | T-06 | bloqueada: desarrollo firmware: escala semanal |
+| T-20 | F1 | Publicar el render externo como booleano atómico | programador-arduino | relevante | T-19 | bloqueada: desarrollo firmware: escala semanal |
+| T-21 | F1 | Medir el rendimiento de la entrega 1 | programador-arduino | normal | T-11, T-13, T-16, T-17, T-20 | bloqueada: desarrollo firmware: escala semanal |
+| T-22 | F1 | Preparar la liberación de la entrega 1 | programador-arduino | normal | T-21 | bloqueada: desarrollo firmware: escala semanal |
+| T-23 | F2 | Guardar como referencia las respuestas actuales de la API | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
+| T-24 | F2 | Crear las reglas de pin de la placa en la librería | programador-arduino | relevante | T-07 | bloqueada: desarrollo firmware: escala semanal |
+| T-25 | F2 | Crear las reglas de validación entre secciones | programador-arduino | normal | T-24 | bloqueada: desarrollo firmware: escala semanal |
+| T-26 | F2 | Separar el parseo de la validación en GpioConfig | programador-arduino | normal | T-23 | bloqueada: desarrollo firmware: escala semanal |
+| T-27 | F2 | Validar los pines de salida con la tabla de la placa | programador-arduino | relevante | T-24, T-25, T-26 | bloqueada: desarrollo firmware: escala semanal |
+| T-28 | F2 | Rechazar más de cuatro salidas en ESP32 | programador-arduino | relevante | T-27 | bloqueada: desarrollo firmware: escala semanal |
+| T-29 | F2 | Mover los picos por salida a la base del driver | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
+| T-30 | F2 | Devolver el resultado de configure con vuelta atrás | programador-arduino | relevante | T-29 | bloqueada: desarrollo firmware: escala semanal |
+| T-31 | F2 | Añadir heapLargestBlockBytes a las métricas | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
+| T-32 | F2 | Crear el validador de hardware común | programador-arduino | relevante | T-25, T-26, T-29 | descartada: unida a T-33 (sin verificación propia) |
+| T-33 | F2 | Aplicar el validador en las rutas PATCH de hardware | programador-arduino | relevante | T-25, T-26, T-27, T-29, T-30 | bloqueada: desarrollo firmware: escala semanal |
+| T-34 | F2 | Aplicar el validador en config/all, perfiles e importación | programador-arduino | relevante | T-33 | bloqueada: desarrollo firmware: escala semanal |
+| T-35 | F2 | Contar las configuraciones rechazadas | programador-arduino | normal | T-34 | bloqueada: desarrollo firmware: escala semanal |
+| T-36 | F2 | Medir el tope de LEDs del DevKit | programador-arduino | normal | T-29, T-30, T-31 | bloqueada: desarrollo firmware: escala semanal |
+| T-37 | F2 | Rechazar la configuración que supera el presupuesto | programador-arduino | relevante | T-34, T-36 | bloqueada: desarrollo firmware: escala semanal |
+| T-38 | F2 | Ajustar el micrófono a las reglas de ESP32 | programador-arduino | relevante | T-24 | bloqueada: desarrollo firmware: escala semanal |
+| T-39 | F2 | Publicar los avisos de arranque en bootWarnings | programador-arduino | normal | T-07 | bloqueada: desarrollo firmware: escala semanal |
+| T-40 | F2 | Desactivar al arrancar la salida inválida | programador-arduino | relevante | T-25, T-27, T-28, T-39 | bloqueada: desarrollo firmware: escala semanal |
+| T-41 | F2 | Resolver al arrancar los conflictos de hardware | programador-arduino | relevante | T-33, T-37, T-40 | bloqueada: desarrollo firmware: escala semanal |
+| T-42 | F2 | Adaptar los perfiles de arranque a ESP32 | programador-arduino | relevante | T-38, T-39 | bloqueada: desarrollo firmware: escala semanal |
+| T-43 | F2 | Medir el rendimiento de la entrega 2 | programador-arduino | normal | T-35, T-37, T-38, T-41, T-42 | bloqueada: desarrollo firmware: escala semanal |
+| T-44 | F2 | Preparar la liberación de la entrega 2 | programador-arduino | normal | T-43 | bloqueada: desarrollo firmware: escala semanal |
+| T-45 | F3 | Caracterizar el streaming actual con un frame de rampa | programador-arduino | normal | T-14 | bloqueada: desarrollo firmware: escala semanal |
+| T-46 | F3 | Crear la bandera de escena determinista | programador-arduino | normal | T-14 | bloqueada: desarrollo firmware: escala semanal |
+| T-47 | F3 | Hacer persistente el buffer lógico del driver | programador-arduino | relevante | T-45 | bloqueada: desarrollo firmware: escala semanal |
+| T-48 | F3 | Convertir el lienzo en vista del buffer lógico | programador-arduino | normal | T-46, T-47 | bloqueada: desarrollo firmware: escala semanal |
+| T-49 | F3 | Quitar las reservas del render | programador-arduino | normal | T-48 | bloqueada: desarrollo firmware: escala semanal |
+| T-50 | F3 | Crear la tabla de salida en la librería | programador-arduino | normal | T-07 | bloqueada: desarrollo firmware: escala semanal |
+| T-51 | F3 | Aplicar la tabla de salida con gamma al enviar | programador-arduino | relevante | T-47, T-50 | bloqueada: desarrollo firmware: escala semanal |
+| T-52 | F3 | Mezclar la transición dentro de show() | programador-arduino | relevante | T-49, T-51 | bloqueada: desarrollo firmware: escala semanal |
+| T-53 | F3 | Aplicar el brillo global solo en la tabla | programador-arduino | normal | T-52 | bloqueada: desarrollo firmware: escala semanal |
+| T-54 | F3 | Enviar el streaming por la tabla sin gamma | programador-arduino | relevante | T-53 | bloqueada: desarrollo firmware: escala semanal |
+| T-55 | F3 | Crear el paso de estela por tiempo en la librería | programador-arduino | normal | T-08 | bloqueada: desarrollo firmware: escala semanal |
+| T-56 | F3 | Dar estela persistente a Gradient Meteor | programador-arduino | normal | T-48, T-52, T-55 | bloqueada: desarrollo firmware: escala semanal |
+| T-57 | F3 | Dar estela persistente a Scanning Pulse | programador-arduino | normal | T-56 | bloqueada: desarrollo firmware: escala semanal |
+| T-58 | F3 | Dar estela persistente a Triple Chase | programador-arduino | normal | T-57 | bloqueada: desarrollo firmware: escala semanal |
+| T-59 | F3 | Capturar el golden de los 13 efectos | programador-arduino | normal | T-46, T-49, T-54, T-58 | bloqueada: desarrollo firmware: escala semanal |
+| T-60 | F3 | Sacar de los bucles los cálculos fijos del frame | programador-arduino | normal | T-59 | bloqueada: desarrollo firmware: escala semanal |
+| T-61 | F3 | Medir la puerta de R2 | programador-arduino | normal | T-60 | bloqueada: desarrollo firmware: escala semanal |
+| T-62 | F3 | Crear las tablas de R2 en la librería | programador-arduino | normal | T-61 | bloqueada: desarrollo firmware: escala semanal |
+| T-63 | F3 | Sustituir las llamadas trigonométricas por tablas | programador-arduino | normal | T-62 | bloqueada: desarrollo firmware: escala semanal |
+| T-64 | F3 | Omitir show() cuando el frame no cambia | programador-arduino | relevante | T-51, T-61 | bloqueada: desarrollo firmware: escala semanal |
+| T-65 | F3 | Revisar el streaming contra el criterio de RF-1 | programador-arduino | normal | T-54 | bloqueada: desarrollo firmware: escala semanal |
+| T-66 | F3 | Medir el rendimiento de la entrega 3 | programador-arduino | normal | T-60, T-63, T-64, T-65 | bloqueada: desarrollo firmware: escala semanal |
+| T-67 | F3 | Preparar la liberación de la entrega 3 | programador-arduino | normal | T-66, T-73 | bloqueada: desarrollo firmware: escala semanal |
+| T-73 | F3 | Retirar de la documentación la promesa de FFT | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
+| T-68 | F4 | Crear la correspondencia de G6 en la librería | programador-arduino | normal | T-50 | bloqueada: desarrollo firmware: escala semanal |
+| T-69 | F4 | Admitir las opciones por salida en la configuración | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
+| T-70 | F4 | Aplicar la geometría de G6 al enviar | programador-arduino | relevante | T-68, T-69 | bloqueada: desarrollo firmware: escala semanal |
+| T-71 | F4 | Aplicar el brillo propio de cada salida | programador-arduino | normal | T-69, T-70 | bloqueada: desarrollo firmware: escala semanal |
+| T-72 | F4 | Preparar la liberación de G6 | programador-arduino | normal | T-71 | bloqueada: desarrollo firmware: escala semanal |
+
+## Fichas
+
+### T-01 · Fusionar los documentos históricos en la memoria de decisiones
+
+- **Requisitos:** habilitadora
+- **Objetivo:** `doc/decisiones-arquitectura.md` contiene el contenido vivo de `docs/MEMORIA_PROYECTO.md` y las decisiones de `docs/CONTEXT_TRANSFER_FROM_MONOREPO.md`, para poder borrarlos (T-03).
+- **Archivos:** modificar `doc/decisiones-arquitectura.md` · no tocar los originales (se borran en T-03), `doc/analisis/**`, `doc/arquitectura/**`, `doc/diseno/**`
+- **Hecho cuando:**
+  - [ ] Cada sección de `docs/MEMORIA_PROYECTO.md` (Objetivo, Stack, Pilares, Decisiones clave, Flujo, Riesgos, Prioridades y los ocho hitos de F1 a v1.0.0-beta1) figura en la memoria con su texto sin reescribir, bajo un encabezado de histórico con su fecha; las entradas existentes no cambian.
+  - [ ] Las decisiones de `CONTEXT_TRANSFER_FROM_MONOREPO.md` (firmware como repositorio principal, repositorios resultantes, método de separación y convenciones) figuran como una entrada propia, con su origen.
+  - [ ] Los pendientes de MEMORIA (F3 core/full pospuesta y la pila de OpenAPI) quedan escritos como decisiones o riesgos de la memoria; `doc/ESTADO.md` no se toca (lo genera el Orquestador).
+  - [ ] La línea «Pendiente (tarea aparte): fusionar aquí `docs/MEMORIA_PROYECTO.md`» desaparece.
+- **Pruebas:** no aplica: documentación
+- **Verificación:** manual · `Grep` de cada encabezado de MEMORIA en `doc/decisiones-arquitectura.md` (todos presentes) y revisión de que el texto coincide con el original.
+- **Riesgo y autorización:** ninguno (solo añade texto; el borrado de los originales es T-03).
+- **Notas:** `docs/CONTEXT_TRANSFER_FROM_MONOREPO.md` es de 43 líneas; `MEMORIA_PROYECTO.md` tiene los hitos desde la línea 49. Entrada con fecha de hoy (2026-11-28) y, para el histórico, la fecha original de cada hito.
+- **Ejecución:** —
+
+### T-02 · Mover las medidas de la auditoría F0 a baseline
+
+- **Requisitos:** habilitadora
+- **Objetivo:** las medidas y pendientes vivos de `docs/CORE_FULL_F0_AUDIT.md` existen en `docs/baseline/`, para poder borrar el original (T-03).
+- **Archivos:** crear `docs/baseline/MEDIDAS-CORE-FULL-F0.md` · no tocar `docs/CORE_FULL_F0_AUDIT.md`, `docs/CORE_FULL_BUILD_PLAN.md`
+- **Hecho cuando:**
+  - [ ] El nuevo archivo recoge sin reescribir las medidas: baseline de filesystem (§7), baseline reproducible de firmware (§8) y la incidencia de entorno de `pio` fuera del PATH (§9).
+  - [ ] Recoge los pendientes vivos: RAM mínima del baseline y tamaño de compilación de `esp32s3`.
+  - [ ] «Ejecución» lista qué secciones del original no se migran (auditoría funcional `home` → API, matriz de paridad, hallazgos) y por qué, para que el usuario lo vea antes de T-03.
+- **Pruebas:** no aplica: documentación
+- **Verificación:** manual · `Grep` de las cifras de §7 y §8 del original en el archivo nuevo (todas presentes).
+- **Riesgo y autorización:** ninguno.
+- **Notas:** el original tiene secciones 1 a 10 (`## 7. Baseline de filesystem actual`, `## 8. Baseline reproducible de firmware`, `## 9. Incidencia de entorno`). El resto es histórico de una auditoría ya cerrada.
+- **Ejecución:** —
+
+### T-03 · Borrar los tres documentos ya migrados
+
+- **Requisitos:** habilitadora
+- **Objetivo:** `docs/` ya no contiene `MEMORIA_PROYECTO.md`, `CONTEXT_TRANSFER_FROM_MONOREPO.md` ni `CORE_FULL_F0_AUDIT.md`, y ningún enlace vivo apunta a ellos.
+- **Archivos:** modificar `README.md` (línea 215), `docs/CORE_FULL_BUILD_PLAN.md` (línea 413) · borrar `docs/MEMORIA_PROYECTO.md`, `docs/CONTEXT_TRANSFER_FROM_MONOREPO.md`, `docs/CORE_FULL_F0_AUDIT.md` · no tocar `docs/wiki/**`, `doc/diseno/**`
+- **Hecho cuando:**
+  - [ ] Los tres archivos no existen.
+  - [ ] El README enlaza `doc/decisiones-arquitectura.md` donde enlazaba la memoria técnica.
+  - [ ] El enlace de `CORE_FULL_BUILD_PLAN.md:413` apunta a `docs/baseline/MEDIDAS-CORE-FULL-F0.md`.
+  - [ ] Ningún archivo de `docs/`, `README.md` ni `CHANGELOG.md` contiene ya esos tres nombres.
+- **Pruebas:** no aplica: documentación y borrado
+- **Verificación:** manual · `Grep` de `MEMORIA_PROYECTO|CONTEXT_TRANSFER|CORE_FULL_F0_AUDIT` en `docs/`, `README.md` y `CHANGELOG.md`: sin resultados.
+- **Riesgo y autorización:** borrado de esos tres archivos, autorizado por el usuario el 2026-11-28 (encargo) después de migrar el contenido vivo; solo esos tres. La orden de borrado la pregunta el arnés.
+- **Notas:** `doc/diseno/firmware-duxman-led.md` cita los tres nombres (líneas 10, 14, 69, 150, 294): esa carpeta es del Ingeniero inverso y no se edita aquí; se avisa en «Ejecución» para que el Orquestador se lo encargue.
+- **Ejecución:** —
+
+### T-04 · Corregir la documentación obsoleta de docs/
+
+- **Requisitos:** habilitadora
+- **Objetivo:** los enlaces rotos, las versiones obsoletas y las tres discrepancias conocidas entre documentación y código quedan corregidos o marcados.
+- **Archivos:** modificar `CHANGELOG.md` (líneas 145-149) · `firmware/config/release-info.json` (líneas 61 y 64) · `docs/wiki/Configuration-Schema.md`, `docs/wiki/Home.md`, `docs/wiki/Architecture.md`, `docs/wiki/API-v1.md` (versión de la cabecera), `docs/wiki/FAQ.md` (línea 19) · `docs/baseline/HOW-TO-BASELINE.md` (línea 226) · `docs/CORE_FULL_BUILD_PLAN.md` (líneas 279-290) · no tocar nada más de `docs/wiki/` (no renombrar ni borrar: se publica)
+- **Hecho cuando:**
+  - [ ] `CHANGELOG.md` no enlaza `docs/wiki/Release-History.md` ni `docs/old/…` (no existen o están ignorados).
+  - [ ] `release-info.json` no apunta a `docs/palettes.md` ni a `wiki/Development/Sync-Test-Plan.md` (apunta a `docs/wiki/Palettes.md` o se quita la línea).
+  - [ ] Las cuatro páginas de la wiki con «Version» dicen la versión vigente de `platformio.ini` (1.0.0-beta1) en lugar de v0.6.3-alpha; el historial «Completado en v0.6.3-alpha» de `Roadmap.md` no cambia.
+  - [ ] El ejemplo de `HOW-TO-BASELINE.md:226` usa el patrón `BASELINE_v<versión>_<fecha>.md` en lugar de `v0.4.0_2026-07-29`.
+  - [ ] Las tres discrepancias llevan una nota «Discrepancia conocida» en su sitio: `API-v1.md` (los valores fuera de rango no producen cambios parciales: `/config/gpio` los ignora), `API-v1.md:168` y `FAQ.md:19` (Serial no devuelve los errores de validación) y `CORE_FULL_BUILD_PLAN.md` §4.x (formato `error:{code,field,message}` no implementado).
+- **Pruebas:** no aplica: documentación
+- **Verificación:** manual · `Grep` de `0\.6\.3-alpha|Release-History|docs/old|palettes\.md|Sync-Test-Plan` en `docs/`, `CHANGELOG.md`, `README.md` y `firmware/config/`: solo queda el historial de Roadmap y de los CHANGELOG antiguos; `git status` muestra que ningún archivo de `docs/wiki/` se renombra ni se borra.
+- **Riesgo y autorización:** ninguno de comportamiento (`release-info.json` no lo lee el firmware: sin referencias en `firmware/src`).
+- **Notas:** origen: «Enlaces rotos» y «Discrepancias» de `doc/propuesta-unificacion-docs.md`. Las notas de discrepancia describen el estado de hoy; las entregas 2 y 3 las revisan en sus tareas de liberación (T-44, T-67).
+- **Ejecución:** —
+
+### T-05 · Actualizar RELEASE_CHECKLIST al estándar de versión
+
+- **Requisitos:** habilitadora
+- **Objetivo:** `docs/RELEASE_CHECKLIST.md` sigue el estándar de `tools/version.py` y deja propuesta la configuración de `.agentes/version.json`.
+- **Archivos:** modificar `docs/RELEASE_CHECKLIST.md` · no tocar `.agentes/**` (zona protegida)
+- **Hecho cuando:**
+  - [ ] El paso «Preparar versión» usa `python.exe tools/version.py` (simular, `--write`, `--check`, `--nivel` o `--set`) en lugar de editar `platformio.ini` y `README.md` a mano.
+  - [ ] Se conserva el paso del CHANGELOG (`## [X.Y.Z] - AAAA-MM-DD`) y se aclara que `git push`, la etiqueta y el workflow los hace el usuario (el agente no hace `git push`).
+  - [ ] «Ejecución» incluye la propuesta de `.agentes/version.json` (lista de sitios y expresiones: `DUX_FW_VERSION` y `DUX_FW_DATE` de `platformio.ini` en los entornos que los definen, `README.md` y la cabecera del CHANGELOG), con el formato del estándar, para que el usuario la cree.
+- **Pruebas:** no aplica: documentación
+- **Verificación:** manual · lectura del checklist sin pasos manuales de versión; la propuesta cubre cada sitio donde hoy figuran versión y fecha (`Grep` de `DUX_FW_VERSION` y `DUX_FW_DATE`).
+- **Riesgo y autorización:** ninguno. Crear `.agentes/version.json` es del usuario; T-22, T-44, T-67 y T-72 lo necesitan.
+- **Notas:** `platformio.ini` repite versión y fecha en `esp32c3supermini`, `esp32dev` y `esp32s3`. Ver «Versión y fecha del producto» en `proceso-comun.instructions.md`.
+- **Ejecución:** —
+
+### T-06 · Capturar el baseline en ESP32 DevKit
+
+- **Requisitos:** RNF-1, RNF-4
+- **Objetivo:** existe un baseline reproducible de `/api/v1/metrics` en ESP32 DevKit con el código de hoy (`b36faff`), antes de tocar código.
+- **Archivos:** crear `docs/baseline/BASELINE_v1.0.0-beta1_<fecha>.md` (copia de la plantilla) · modificar `docs/baseline/test-scenes.json` (añadir polar_ice y trig_ribbon) · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [x] Las tres escenas de `test-scenes.json` (lava_flow, triple_chase, audio_neon_eq) y las dos nuevas (polar_ice, trig_ribbon) están medidas con las lecturas a los 10 s y 40 s tras `POST /metrics/reset`, con `fps`, `frameTimeAvgUs/MinUs/MaxUs`, `heapFreeBytes`, `heapMinFreeBytes` y `renderStackWords`.
+  - [x] Lava Flow, Polar Ice y Trig Ribbon tienen tres mediciones a los 40 s, para la dispersión que usa la puerta de RF-11.
+  - [x] Se anotan `GET /api/v1/hardware`, la placa y el commit de partida, y cada valor se compara con los límites de RNF-1 y RNF-4.
+- **Pruebas:** no aplica: medición sin comportamiento que probar
+- **Verificación:** placa · el usuario compila y sube con `pio run -e esp32dev -t upload`, aplica cada escena y pega las lecturas siguiendo `docs/baseline/HOW-TO-BASELINE.md`; el programador rellena el archivo y comprueba que no falta ninguna escena ni lectura.
+- **Riesgo y autorización:** subir firmware (siempre lo pregunta el arnés). Las órdenes HTTP (`curl`, `Invoke-RestMethod`) están bloqueadas para los agentes: las lanza el usuario y pega la salida.
+- **Notas:** RS-8 del análisis: el baseline publicado no indica la placa. Las dos escenas nuevas usan el mismo patrón que las existentes (brillo, `sectionCount`, `effectSpeed`, `effectLevel`, colores); el programador las propone y el usuario las valida al medirlas.
+- **Ejecución:** 2026-11-29 · Medidas del usuario en ESP32 DevKit (ESP32-D0WD-V3, 240 MHz, 4 MB), salida 0 GPIO 16 con 256 WS2812B GRB, limite de potencia desactivado, fuente externa, commit b36faff; datos brutos en logs/baseline.json. Creado docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md (11 pasadas, t10 y t40, sin MAC) y anadidas polar_ice y trig_ribbon a docs/baseline/test-scenes.json con los payloads aprobados. Dispersion t40 de frameTimeAvgUs: lava_flow mediana 26255 (46), polar_ice 29413 (58), trig_ribbon 31914 (152). Incumplen RNF-1 lava_flow, polar_ice, trig_ribbon y audio_neon_eq (fps 31-38, avg 26-32 ms, max 35-100 ms); RNF-4 se cumple en todas (2892-2924). triple_chase (128 fps) no comparable: renderTask (firmware/src/main.cpp:116) usa vTaskDelayUntil sin descartar el atraso; hallazgo nuevo sin corregir. Hipotesis sin comprobar: 26 ms frente a 7,7 ms de envio por el show() repetido (T-15); pico de la pasada 1 por el cambio de escena. No consta microfono en audio_neon_eq. Sin reinicios (uptimeMs creciente). Desviacion: referencia solo valida para 256 LEDs (decision del usuario 2026-11-29). No se toco firmware/**.
+
+### T-07 · Crear el entorno native con la librería dux_logic
+
+- **Requisitos:** RF-30, RNF-6
+- **Objetivo:** `pio test -e native` corre una prueba de humo contra la librería local `firmware/lib/dux_logic/` sin cambiar la configuración de ninguna placa.
+- **Archivos:** modificar `platformio.ini` · crear `firmware/lib/dux_logic/library.json`, `firmware/lib/dux_logic/src/dux_logic.h` · no tocar los `[env:*]` de placa, `firmware/src/**`, `firmware/test/**` (zona del Probador)
+- **Hecho cuando:**
+  - [ ] `[platformio]` define `lib_dir = firmware/lib`.
+  - [ ] `[env:native]` usa `platform = native`, `test_framework = unity`, el mismo `-std` que la placa (leído de `pio run -e esp32dev -v`) y no hereda `framework`, plataforma de placa ni `lib_deps`.
+  - [ ] `pio test -e native` corre y pasa la prueba de humo del Probador.
+  - [ ] La configuración resuelta de los nueve entornos de placa (`pio project config --json-output`) es idéntica antes y después: diff vacío adjunto en «Ejecución».
+  - [ ] Compilan los cinco entornos de RNF-6.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco `pio run -e <entorno>`; `pio project config --json-output` antes y después con diff vacío.
+- **Riesgo y autorización:** alta del entorno `native` y de Unity en `platformio.ini` (RS-7 del análisis): la autoriza el usuario al aprobar esta tarea. `pio project config` no está en el perfil: lo pregunta el arnés.
+- **Notas:** DA-2 y DA-12. Cómo evitar la herencia de `[env]` lo decide el programador con las tres condiciones de los criterios (sobrescribir en el propio entorno o, si no basta, mover `[env]` a `[esp32_common]` con `extends` sin cambiar ninguna opción efectiva). La prueba de humo solo comprueba que el entorno compila y enlaza la librería; no fija ninguna API. La librería solo incluye `<stdint.h>`, `<stddef.h>`, `<string.h>` y `<math.h>`. PA-1 cerrada: el Probador ya puede escribir en `firmware/test/`.
+- **Ejecución:** —
+
+### T-08 · Extraer las operaciones de píxel a la librería
+
+- **Requisitos:** RF-30
+- **Objetivo:** `addPixel`, `blur`, la atenuación, la curva de ganancia reactiva y la escala viven en `dux_logic` (C-1) con el comportamiento de hoy, fijado por pruebas de caracterización.
+- **Archivos:** crear `firmware/lib/dux_logic/src/PixelOps.h`, `firmware/lib/dux_logic/src/PixelOps.cpp` · modificar `firmware/src/effects/EffectCanvas1D.cpp`, `firmware/src/effects/EffectEngine.cpp`, `firmware/src/effects/EffectEngine.h` · no tocar los efectos, `firmware/test/**`
+- **Hecho cuando:**
+  - [ ] `PixelOps` contiene las operaciones con el comportamiento actual, sin corregir nada: 200 + 100 da 44; el blur arrastra la luz con pesos asimétricos; `reactiveGain` conserva `min(minGain,0.20)` y `max(maxGain,2.40)`.
+  - [ ] Las pruebas de caracterización del Probador (diseño C-1 a C-4: tabla de sumas en 0, 127, 128 y 255; `blur` de un píxel aislado en el centro y en los bordes; `fadeToBlackBy` y `clear`; ganancia con brillo {30, 50, 128, 255} × audio {0, 64, 128, 255} × reactivo {sí, no}) pasan en `native`.
+  - [ ] `EffectCanvas1D` y `EffectEngine` llaman a la librería; sin otro cambio de comportamiento.
+  - [ ] Compilan los cinco entornos de RNF-6.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco `pio run -e <entorno>`.
+- **Riesgo y autorización:** ninguno (refactor sin cambio de comportamiento; las órdenes son del perfil).
+- **Notas:** DA-2: «primero se extrae el comportamiento actual sin cambiarlo (caracterización) y después se corrige». Zonas frágiles del diseño: Z-1, Z-2, Z-3, Z-7. Los nombres internos de funciones y la partición en cabeceras son del programador. `EffectCanvas1D::blur` conserva por ahora su `new` temporal si lo tiene (RF-14 lo quita en T-49).
+- **Ejecución:** —
+
+### T-09 · Sumar con saturación en addPixel
+
+- **Requisitos:** RF-3, RF-30
+- **Objetivo:** `addPixel` suma cada canal con saturación en 255 y deja el byte alto a 0.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PixelOps.cpp` · no tocar `firmware/test/**`, los efectos
+- **Hecho cuando:**
+  - [ ] 200 + 100 da 255; 100 + 100 da 200; 0 + 255 da 255 (RN-1, cálculo en 16 bits o más).
+  - [ ] Tras la operación el byte alto (0xFF000000) vale 0.
+  - [ ] La prueba de caracterización de T-08 que fijaba 44 queda sustituida por la nueva expectativa del Probador y `pio test -e native` pasa.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa; compilación · los cinco `pio run -e <entorno>`.
+- **Riesgo y autorización:** cambia lo que se ve en Gradient Meteor y Scanning Pulse (UAT-3); anotar en CHANGELOG (T-22).
+- **Notas:** corrige diseño Z-1. Gradient Meteor y Scanning Pulse son los dos efectos que usan `addPixel`.
+- **Ejecución:** —
+
+### T-10 · Hacer simétrico el blur del lienzo
+
+- **Requisitos:** RF-4, RF-30
+- **Objetivo:** `blur` mezcla cada píxel con sus dos vecinos con el mismo peso, sin arrastrar la luz hacia un lado.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PixelOps.cpp` · no tocar `firmware/test/**`, los efectos
+- **Hecho cuando:**
+  - [ ] Dado un píxel aislado de valor V sobre negro, con 5 o más píxeles, fuera de un extremo y `blurAmount` B, los dos vecinos reciben el mismo valor (RN-2: peso lateral ⌊B/2⌋, central 255 − B, divisor 255).
+  - [ ] En los extremos el vecino que falta es el propio píxel y B = 0 no cambia nada.
+  - [ ] El byte alto de cada píxel resultante vale 0 y la operación se hace en sitio, sin reservar memoria.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (blur 8, 32, 128 y 255 sobre un píxel aislado en el centro y en los bordes); compilación · los cinco `pio run -e <entorno>`.
+- **Riesgo y autorización:** cambia el aspecto de Scanning Pulse y de los demás usuarios de `blur` (UAT-4); anotar en CHANGELOG (T-22).
+- **Notas:** corrige diseño Z-2; equivale a `EffectEngine::blur1D`. El `new` temporal de `EffectCanvas1D::blur` desaparece si la clase ya llama a la versión en sitio; si no, lo quita T-49.
+- **Ejecución:** —
+
+### T-11 · Limitar la ganancia reactiva al brillo elegido
+
+- **Requisitos:** RF-6, RF-30
+- **Objetivo:** `reactiveGain` respeta los `min` y `max` del llamador y la ganancia total aplicada al color nunca supera el brillo elegido.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PixelOps.h`, `firmware/lib/dux_logic/src/PixelOps.cpp`, `firmware/src/effects/EffectEngine.cpp` · no tocar `firmware/test/**`, los efectos
+- **Hecho cuando:**
+  - [ ] `reactiveGain(0.3, 1.3)` devuelve 0,3 con audio 0 y 1,3 con audio 255 (antes del tope); los valores por defecto de la firma (0,30; 1,30) se conservan y el mínimo en silencio es el `min` del llamador.
+  - [ ] Con `reactiveToAudio` activo, cualquier `audioLevel` 0..255 y brillo B en {30, 50, 255}, la ganancia total en `scaleColor` y `scaleColorFloat` es ≤ B/255, también con los factores > 1 de los efectos (×1,35 de Stellar Twinkle, hasta ×1,35 de Trig Ribbon y Bouncing Physics): prueba con Stellar Twinkle a B = 50.
+  - [ ] Con `reactiveToAudio` apagado el resultado no cambia.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa; compilación · los cinco `pio run -e <entorno>`; placa (UAT-6, en la verificación de fase) · brillo 30, música fuerte, Stellar Twinkle y Audio Spectrum: nunca por encima del brillo elegido.
+- **Riesgo y autorización:** cambia lo que se ve en los efectos de audio; anotar en CHANGELOG (T-22).
+- **Notas:** RN-4; PA-16 (se mantiene la doble modulación con solo el tope final) y PA-17 (la música puede realzar un píxel por encima de su valor sin audio, sin pasar del brillo elegido). Desde T-53 el tope pasa de B/255 a 1 porque el brillo lo aplica la tabla. Corrige diseño Z-7. La firma de `scaleColor`/`scaleColorFloat` la decide el programador.
+- **Ejecución:** —
+
+### T-12 · Contar los show() por salida en el driver
+
+- **Requisitos:** RF-28, RF-8
+- **Objetivo:** `LedDriver::show()` recorre las salidas activas, envía cada una con `showOutput(i)` y cuenta los envíos reales por salida.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/drivers/LedDriverNeoPixelBus.h`, `firmware/src/drivers/LedDriverNeoPixelBus.cpp`, `firmware/src/drivers/LedDriverFastLed.h`, `firmware/src/drivers/LedDriverFastLed.cpp`, `firmware/src/drivers/LedDriverDigital.h`, `firmware/src/drivers/LedDriverDigital.cpp` · no tocar los efectos, `firmware/test/**`
+- **Hecho cuando:**
+  - [ ] `LedDriver::show()` deja de ser virtual y llama a la virtual `bool showOutput(i)` de cada salida activa.
+  - [ ] `showCount[i]` sube solo si `showOutput` devolvió `true`; un bus no creado o una salida que FastLED no controla devuelven `false`.
+  - [ ] El contador se puede leer y poner a cero desde fuera del driver (lo usan T-13 y el reset de métricas).
+  - [ ] Los cinco entornos compilan y en placa un efecto Fijo sigue encendiendo la tira como antes.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** compilación · los cinco `pio run -e <entorno>`; placa · subir `esp32dev`, aplicar el efecto Fijo y ver la tira encendida igual que en el baseline.
+- **Riesgo y autorización:** cambia la jerarquía virtual del driver (DA-4); sube firmware (lo pregunta el arnés).
+- **Notas:** DA-4 y DT-11. Ocho archivos de producción porque el cambio de la jerarquía virtual debe compilar en los tres backends a la vez; partirlo dejaría trozos que no compilan. En esta tarea cada efecto sigue llamando a `show()`: la jerarquía no cambia cuándo se llama, solo cómo se cuenta.
+- **Ejecución:** —
+
+### T-13 · Exponer showCount en las métricas
+
+- **Requisitos:** RF-28
+- **Objetivo:** `GET /api/v1/metrics` incluye `showCount` por salida y `POST /api/v1/metrics/reset` lo pone a cero.
+- **Archivos:** modificar `firmware/src/services/RenderMetricsService.h`, `firmware/src/services/RenderMetricsService.cpp`, `firmware/src/api/ApiService.cpp` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] `/metrics` devuelve `showCount` como array de enteros sin signo, uno por salida, leído con el mutex de CoreState tomado.
+  - [ ] `POST /metrics/reset` lo pone a cero como al resto de métricas de render.
+  - [ ] El esquema OpenAPI de `/metrics` incluye el campo y el comando por Serie devuelve lo mismo.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · leer `/metrics` dos veces con 10 s de diferencia con un efecto en marcha: la diferencia es el número de `show()` del intervalo (más de 0); tras el reset vale 0; `python.exe tools/test-api.py --url http://<ip> --non-interactive` sigue pasando.
+- **Riesgo y autorización:** añade un campo a la API (solo se añade). `tools/test-api.py` habla con la placa: lo pregunta el arnés.
+- **Notas:** diseño `RenderMetricsService.cpp:86-93`. Documentación wiki del campo en T-22.
+- **Ejecución:** —
+
+### T-14 · Volcar los píxeles de una salida por Serie
+
+- **Requisitos:** RF-28
+- **Objetivo:** una orden por Serie imprime los N primeros píxeles de una salida tal como salen al bus.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/drivers/LedDriverNeoPixelBus.h`, `firmware/src/drivers/LedDriverNeoPixelBus.cpp`, `firmware/src/drivers/LedDriverFastLed.h`, `firmware/src/drivers/LedDriverFastLed.cpp`, `firmware/src/drivers/LedDriverDigital.h`, `firmware/src/drivers/LedDriverDigital.cpp`, `firmware/src/api/ApiService.cpp`, `firmware/src/api/ApiService.h` · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] `GET /api/v1/debug/pixels {"output":<i>,"count":<n>}` existe solo por Serie, con `n` de 1 a 300, y responde `{"ok":true,"output":<i>,"pixels":[[r,g,b],…]}` (con `w` en RGBW) en orden lógico de color, tal como están en el bus tras el límite de potencia.
+  - [ ] Una salida o un `n` fuera de rango responde `invalid_parameter`; la orden no está registrada en HTTP.
+  - [ ] El temporal de hasta 300 × 4 B se reserva con `new (std::nothrow)` antes de tomar el mutex (si devuelve `nullptr`, responde `insufficient_memory` sin tomarlo), se copia con el mutex tomado y se imprime fuera de él.
+  - [ ] `insufficient_memory` figura en el enum de `errorResponse` del OpenAPI.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · con el monitor serie, pedir 10 píxeles de la salida 0 con un efecto Fijo de color conocido y comprobar que los bytes coinciden con el color y el límite configurados; pedir `count` 0 y 301 y ver `invalid_parameter`; compilación · los cinco entornos.
+- **Riesgo y autorización:** añade una orden de depuración por Serie (nada de HTTP); sube firmware (lo pregunta el arnés).
+- **Notas:** DA-11. Imprimir 300 píxeles a 115200 baudios tarda unos 0,35 s: por eso se copia con el mutex y se imprime fuera. Lo que se lee es lo que el backend envió, no un recálculo. En F3 el volcado sigue leyendo el bus (T-51 lo mantiene). Diez archivos porque `readBusPixel` es virtual en los tres backends; no se separa.
+- **Ejecución:** —
+
+### T-15 · Llamar a show() una sola vez por ciclo
+
+- **Requisitos:** RF-8
+- **Objetivo:** el gestor llama a `show()` una sola vez al final de cada ciclo de render, también durante una transición, y ningún efecto lo llama.
+- **Archivos:** modificar `firmware/src/effects/EffectManager.cpp` y los 22 efectos de `firmware/src/effects/visual-only/*.cpp` y `firmware/src/effects/audio-reactive/*.cpp` (una línea cada uno) · no tocar `firmware/src/drivers/**`
+- **Hecho cuando:**
+  - [ ] `Grep` de `show()` en `firmware/src/effects/**` solo encuentra `EffectManager.cpp`.
+  - [ ] El gestor llama a `show()` una vez por ciclo después de la transición, y `applyTransitionFrame` ya no llama a `show()`; el camino de `power` apagado conserva su único `show()`.
+  - [ ] En placa, con una transición activa y frames que cambian, la diferencia de `showCount` por salida es igual a la de `frameCount` de `/metrics` en el mismo intervalo (nunca más de 1 por ciclo).
+  - [ ] Con cada uno de los 22 efectos, el volcado de la salida 0 no es todo ceros (RG-7; BlinkFixed y BlinkGradient tenían dos `show()`).
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** compilación · los cinco entornos; placa · `Grep` sin resultados, y con `/metrics` leer `showCount` antes y después de 100 ciclos con una transición `fade`.
+- **Riesgo y autorización:** toca los 22 efectos; riesgo RG-7 de la arquitectura (un efecto deja de verse si dependía de su `show()`); sube firmware (lo pregunta el arnés).
+- **Notas:** DA-4 y DT-5. Veintitrés archivos de producción justificados: es una línea por efecto y partirlo deja dos `show()` por ciclo entre tareas. Cuenta de `show()` en efectos hoy: 28 apariciones en 23 archivos (EffectManager 4).
+- **Ejecución:** —
+
+### T-16 · Guardar el frame sin límite de potencia
+
+- **Requisitos:** RF-7
+- **Objetivo:** la transición guarda y mezcla frames sin límite de potencia y el límite se aplica una sola vez, sobre la mezcla.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/effects/EffectManager.cpp`, `firmware/src/effects/EffectEngine.cpp` (`getPixel`) · no tocar los backends, `firmware/test/**`
+- **Hecho cuando:**
+  - [ ] Antes de cambiar nada se guarda en `docs/baseline/` el volcado actual de una transición `fade` con límite activo y escala < 1 (caracterización de diseño C-14: hoy el brillo cae a escala² durante la transición).
+  - [ ] `frameColors_` guarda el color sin límite; `outputLevels_` conserva el color limitado (lo usa el backend digital); `outputPixelColor` y `EffectEngine::getPixel` devuelven el color sin límite.
+  - [ ] El frame guardado al cambiar de efecto coincide byte a byte con el último frame del efecto anterior antes del límite.
+  - [ ] Con el volcado de RF-28: en un `fade`, cada canal de cada píxel está entre el mínimo y el máximo del origen y el destino; en un `wipe`, cada píxel es el de origen o el de destino; con dos efectos del mismo color fijo y `powerLimitEnabled` con escala < 1, ningún frame de la transición es más oscuro que el saliente ni que el entrante.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado)
+- **Verificación:** placa · transición `fade` y `wipe` de 1000 ms con límite activo entre dos efectos del mismo color fijo, y entre colores distintos, volcando el frame en tres instantes (UAT-7).
+- **Riesgo y autorización:** cambia lo que ven las transiciones con límite activo; anotar en CHANGELOG (T-22). Sube firmware (lo pregunta el arnés).
+- **Notas:** DA-3 y RI-19 (confirmado: el backend digital no lee `frameColors_`; sus únicos lectores son `outputPixelColor` y `EffectEngine::getPixel`). Los backends siguen limitando al escribir el bus: no se tocan. Mezcla con `blendColorLerp`, que no cambia (RN-5). Corrige diseño Z-5.
+- **Ejecución:** —
+
+### T-17 · Dibujar la cuarta salida de Audio Spectrum
+
+- **Requisitos:** RF-9
+- **Objetivo:** con 4 salidas, Audio Spectrum dibuja también la cuarta con la banda 0.
+- **Archivos:** modificar `firmware/src/effects/audio-reactive/EffectAudioSpectrum.cpp` · no tocar otros efectos
+- **Hecho cuando:**
+  - [ ] La salida de posición k (k = 0..3 entre las activas, digitales incluidas) usa la banda k mod 3; la cuarta repite los bajos con su destello de beat (RN-6).
+  - [ ] Con 1, 2 y 3 salidas el resultado no cambia.
+  - [ ] En placa, con 4 salidas y música, el volcado de la salida 3 no es todo ceros.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, más revisión del bucle)
+- **Verificación:** placa · configurar 4 salidas, activar Audio Spectrum con música o `audioLevel` alto y volcar la salida 3 (UAT-9); revisión del bucle `bandIdx < 3` (`EffectAudioSpectrum.cpp:159-179`).
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** corrige diseño Z-8. Si el DevKit no tiene 4 tiras, basta con las 4 salidas configuradas y el volcado.
+- **Ejecución:** —
+
+### T-18 · Cerrar la carrera del driver en el streaming
+
+- **Requisitos:** RF-1
+- **Objetivo:** (descartada) `renderExternalFrame` escribiría en el driver con el mutex de CoreState tomado (DA-5 (a)).
+- **Archivos:** ninguno (descartada)
+- **Hecho cuando:**
+  - [ ] Descartada por decisión del usuario del 2026-11-29: la carrera del driver en el streaming no se corrige, solo se documenta (T-22 y T-65).
+- **Pruebas:** no aplica: descartada
+- **Verificación:** no aplica: descartada
+- **Riesgo y autorización:** ninguno
+- **Notas:** DA-5 (a) no se implementa. El descarte del frame de otro tamaño (DA-5 (d), PA-2) pasa a T-19 y el aviso del riesgo RG-3 también. Ver DT-4.
+- **Ejecución:** —
+
+### T-19 · Proteger los buffers del streaming al redimensionarlos
+
+- **Requisitos:** RF-1
+- **Objetivo:** `ensureFrameBuffers` libera y reserva `frontBuffer_` y `stagingBuffer_` solo con `frameMutex_` tomado, y un frame de otro tamaño que la configuración vigente se descarta (DA-5 (b) y (d)).
+- **Archivos:** modificar `firmware/src/services/SyncService.cpp`, `firmware/src/services/SyncService.h` · no tocar el resto
+- **Hecho cuando:**
+  - [ ] `ensureFrameBuffers` toma `frameMutex_` con espera acotada antes de liberar o reservar.
+  - [ ] Si no lo obtiene, no toca nada y reintenta en el siguiente `tick`.
+  - [ ] Ningún otro camino libera ni reserva esos buffers sin `frameMutex_`.
+  - [ ] Con `frameMutex_` tomado y sin tomar el mutex de CoreState (DA-5 (a) no se cierra), si el tamaño de los buffers del streaming (`frameBufferSize_`) es distinto de 3 B por píxel lógico de las salidas activas que declara el driver, `renderExternalFrame` no escribe ni envía el frame (ni `show()` ni `showCount`); en los demás casos no cambia nada (PA-2).
+  - [ ] Sobre `renderExternalFrame` hay un comentario que avisa del riesgo aceptado RG-3: escribe en el driver sin el mutex de CoreState y una reconfiguración de `gpio` o un perfil aplicado durante el streaming puede dar un resultado incorrecto o usar memoria liberada.
+- **Pruebas:** no aplica: concurrencia sin prueba automática posible; revisión de código (RG-11)
+- **Verificación:** compilación · los cinco entornos; revisión de código · `Grep` de `delete[]` y `new` sobre `frontBuffer_` y `stagingBuffer_` y lectura de `renderExternalFrame` (descarte y comentario), con el resultado en «Ejecución».
+- **Riesgo y autorización:** concurrencia (RS-4); cambia lo que ve el streaming durante una reconfiguración (se descarta un frame).
+- **Notas:** DA-5 (b) y (d); RI-22 (b) (`SyncService.cpp:302-343`, `:57`, `:168-222`). El criterio (d) lo tenía T-18; la lectura del tamaño del driver no está protegida por el mutex de CoreState y se acepta (RG-3). Cinco criterios: el último es solo un comentario.
+- **Ejecución:** —
+
+### T-20 · Publicar el render externo como booleano atómico
+
+- **Requisitos:** RF-1
+- **Objetivo:** `dux-render` decide si hay render externo leyendo un `std::atomic<bool>` que publica `tick`, y ninguna función del render lee `syncConfig_`.
+- **Archivos:** modificar `firmware/src/services/SyncService.cpp`, `firmware/src/services/SyncService.h`, `firmware/src/main.cpp` · no tocar `SyncConfig::applyPatchJson`
+- **Hecho cuando:**
+  - [ ] `SyncService::tick` (en `dux-control`) calcula cada 10 ms el valor que hoy devuelve `shouldRenderExternal()` y lo publica en un `std::atomic<bool>`.
+  - [ ] `main.cpp:124`, `main.cpp:241` (planificador de reserva en `loop()`) y `SyncService.cpp:164` leen solo ese booleano.
+  - [ ] Revisión de código: ninguna función llamada desde `dux-render` lee `syncConfig_` ni sus `String`.
+- **Pruebas:** no aplica: concurrencia sin prueba automática posible; revisión de código (RG-11)
+- **Verificación:** compilación · los cinco entornos; revisión de código · `Grep` de `syncConfig_` y de `shouldRenderExternal` con el recorrido desde `main.cpp` en «Ejecución»; placa · cambiar el modo `sync` por la API y ver que el render sigue.
+- **Riesgo y autorización:** concurrencia; cambiar de modo `sync` tarda hasta 10 ms más en notarse en el render (DA-5). Sube firmware (lo pregunta el arnés).
+- **Notas:** DA-5 (c); RI-22 (c) (`main.cpp:124`, `SyncService.cpp:633-653`, `:159-161`).
+- **Ejecución:** —
+
+### T-21 · Medir el rendimiento de la entrega 1
+
+- **Requisitos:** RNF-1, RNF-3, RNF-4, RNF-5, RNF-6
+- **Objetivo:** el rendimiento y la memoria de la entrega 1 en ESP32 DevKit están medidos y comparados con el baseline de T-06.
+- **Archivos:** crear `docs/baseline/BASELINE_entrega1_<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] Compilan los cinco entornos (RNF-6).
+  - [ ] Las cinco escenas del baseline están medidas con las lecturas a los 10 s y 40 s: `fps` ≥ 40, `frameTimeAvgUs` ≤ 8000, `frameTimeMaxUs` ≤ 15000, `heapFreeBytes` ≥ 30000 y `renderStackWords` ≥ 128 (RNF-1, RNF-3 en su parte de heap libre y RNF-4).
+  - [ ] Con un efecto activo 10 min, `heapMinFreeBytes` baja ≤ 2048 B respecto al valor a los 60 s (RNF-5).
+  - [ ] Cada valor se compara con T-06 y toda diferencia se anota.
+- **Pruebas:** no aplica: medición
+- **Verificación:** placa · mismo procedimiento que T-06 con el firmware de la entrega 1.
+- **Riesgo y autorización:** subir firmware (siempre lo pregunta el arnés); las órdenes HTTP las lanza el usuario.
+- **Notas:** RS-9 del análisis. `heapLargestBlockBytes` aún no existe (T-31): su parte de RNF-3 se mide en F2. Ningún efecto de la entrega 1 añade reservas al render.
+- **Ejecución:** —
+
+### T-22 · Preparar la liberación de la entrega 1
+
+- **Requisitos:** RF-28, RNF-6
+- **Objetivo:** versión, CHANGELOG y documentación de la entrega 1 están al día y sincronizados.
+- **Archivos:** modificar `CHANGELOG.md`, `README.md`, `docs/wiki/API-v1.md`, `docs/wiki/Architecture.md`, y los sitios que declare `.agentes/version.json` mediante `tools/version.py` (no a mano) · no tocar `.agentes/**`
+- **Hecho cuando:**
+  - [ ] `python.exe tools/version.py --write` (autorizado por el usuario, con el nivel que él elija) y después `--check` dejan versión y fecha iguales en todos los sitios, con la entrada del CHANGELOG.
+  - [ ] El CHANGELOG anota los cambios visibles de la entrega: suma saturada, blur simétrico, tope de la ganancia reactiva, transiciones sin doble límite, un `show()` por ciclo, cuarta salida de Audio Spectrum, y que C3 y S3 no están probados en placa.
+  - [ ] `API-v1.md` documenta `showCount` y la orden `debug/pixels` (solo Serie).
+  - [ ] El CHANGELOG y `docs/wiki/Architecture.md` anotan como limitación conocida que `renderExternalFrame` escribe en el driver sin el mutex de CoreState y que una reconfiguración durante el streaming puede usar memoria liberada o mezclar tamaños (carrera RI-22 (a), no corregida por decisión del usuario del 2026-11-29).
+  - [ ] Compilan los cinco entornos.
+- **Pruebas:** no aplica: documentación y versión
+- **Verificación:** compilación · los cinco `pio run -e <entorno>`; `python.exe tools/version.py --check` sin errores; `Grep` de «RI-22» o «sin el mutex» en `CHANGELOG.md` y `docs/wiki/Architecture.md`.
+- **Riesgo y autorización:** `version.py --write` siempre pregunta. Requiere `.agentes/version.json`: si no existe, se propone la lista de sitios (T-05) y lo crea el usuario. La etiqueta git local la crea el usuario (RS-9).
+- **Notas:** propuesta: MINOR (cambios visibles, API solo con campos añadidos); decide el usuario. La documentación de usuario la amplía el Documentador en el cierre de fase.
+- **Ejecución:** —
+
+### T-23 · Guardar como referencia las respuestas actuales de la API
+
+- **Requisitos:** habilitadora
+- **Objetivo:** existe un registro de las respuestas de la API y del arranque antes de cambiar la validación, contra el que comparar las entregas 2 y 3.
+- **Archivos:** crear `docs/baseline/API-REFERENCIA-<versión>.md`, `tools/api_referencia.py` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] Se guarda la respuesta de `PATCH /api/v1/config/gpio` para pines −1, 0, 2, 5, 6–11, 12–21, 26–32, 33–39, 45–48 y 49 en `esp32dev` (diseño C-7), restaurando la configuración al terminar.
+  - [ ] Se guardan los códigos de error actuales de `/config/gpio`, `/config/all`, `/profiles/save` y `/state` con su forma exacta (diseño C-9).
+  - [ ] `python.exe tools/test-api.py --url http://<ip> --non-interactive` pasa sus 38 pruebas y se anota el resultado.
+  - [ ] Se registra por Serie qué carga el arranque con un `/config.json` de una salida inválida y con un `/profiles.json` cuyo perfil de arranque es inválido (diseño C-8 y C-15).
+- **Pruebas:** no aplica: caracterización del estado actual
+- **Verificación:** placa · `python.exe tools/api_referencia.py --url http://<ip>` y `python.exe tools/test-api.py --url http://<ip> --non-interactive`; el arranque con el LittleFS preparado y el log de `log/`.
+- **Riesgo y autorización:** habla con la placa (lo pregunta el arnés); subir el LittleFS preparado (`uploadfs`) y el firmware siempre se preguntan. Cambia temporalmente la configuración de la placa y la restaura.
+- **Notas:** el script usa solo la biblioteca estándar. Diseño Z-9, Z-10. Es la referencia de T-26 (refactor sin cambio de respuestas) y de la regresión de F2.
+- **Ejecución:** —
+
+### T-24 · Crear las reglas de pin de la placa en la librería
+
+- **Requisitos:** RF-15, RF-16, RF-17, RF-30
+- **Objetivo:** la librería decide si un pin es válido como salida con una tabla por placa y devuelve el código o el aviso que corresponde.
+- **Archivos:** crear `firmware/lib/dux_logic/src/PinRules.h`, `firmware/lib/dux_logic/src/PinRules.cpp` · no tocar `firmware/test/**`, `firmware/src/**`
+- **Hecho cuando:**
+  - [ ] La tabla de ESP32 sigue RN-9: rango 0–39; flash 6–11 y inexistentes 20, 24 y 28–31 rechazados como reservados; 34–39 rechazados como solo entrada; 0, 2, 12 y 15 aceptados con aviso de arranque; −1 desactivada; el 5 no es de arranque.
+  - [ ] Las tablas de C3 y S3 reproducen la validación de hoy (−1..48, 34, 35, 36 y 39 rechazados, sin avisos ni choques).
+  - [ ] La lógica es común: con una tabla de prueba distinta el resultado sigue esa tabla.
+  - [ ] Devuelve código (`invalid_pin`, `pin_reserved`, `pin_input_only`) o aviso (`boot_pin`) sin `String` ni memoria dinámica.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa con las tres tablas (rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** hardware: la tabla decide qué pines se aceptan (RN-9, datasheets de Espressif sin abrir en el análisis); riesgo asumido por el usuario.
+- **Notas:** DA-6 y C-3. Cómo se selecciona la tabla con `CONFIG_IDF_TARGET_*` lo decide el programador. El pin 5 por defecto de `esp32dev` se mantiene (RI-4).
+- **Ejecución:** —
+
+### T-25 · Crear las reglas de validación entre secciones
+
+- **Requisitos:** RF-18, RF-20, RF-30
+- **Objetivo:** la librería detecta choques entre funciones de un pin y comprueba si se supera el presupuesto de LEDs, sobre estructuras planas.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PinRules.h`, `firmware/lib/dux_logic/src/PinRules.cpp` · no tocar `firmware/test/**`, `firmware/src/**`
+- **Hecho cuando:**
+  - [ ] Un pin ≥ 0 solo puede ser de una función entre salida LED, `bclk`/`ws`/`din` del micrófono (con micrófono activo) y sensor de temperatura (con `thermalThrottlingEnabled`); el choque devuelve `pin_conflict_<a>_<b>` con los nombres `output_<i>`, `mic_bclk`, `mic_ws`, `mic_din` y `temp_sensor`, la salida LED primero y, entre dos salidas, el índice menor primero.
+  - [ ] Se evalúa sobre la configuración completa resultante: LED 5→4 con `ws` 4→5 se acepta.
+  - [ ] El presupuesto es Σ max(`ledCount_i`, pico_i) de las salidas con pin ≥ 0 comparado con el tope T de la tabla de la placa; sin tope en C3 y S3.
+  - [ ] La regla de degradación del arranque (la salida de mayor índice con pin repetido pasa a −1; si poner −1 no basta, se sustituye por los valores por defecto con `pin` −1 e `id = i`) es una función pura con su prueba; T-40 solo la aplica.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** ninguno.
+- **Notas:** RN-10 y RN-11. El valor de T lo fija T-36 (aquí es un dato de la tabla de ESP32 con un valor provisional «sin medir»); las pruebas usan una tabla de prueba con T explícito.
+- **Ejecución:** —
+
+### T-26 · Separar el parseo de la validación en GpioConfig
+
+- **Requisitos:** habilitadora
+- **Objetivo:** `GpioConfig` tiene `parsePatchJson` (rellena sin validar), `validate()` y `validateOutput(i)`, sin cambiar lo que responde la API.
+- **Archivos:** modificar `firmware/src/core/Config.h`, `firmware/src/core/Config.cpp` · no tocar `ApiService`, `StorageService`
+- **Hecho cuando:**
+  - [ ] `parsePatchJson` lee siempre todas las salidas (hasta `kMaxLedOutputs`), devuelve el primer código de parseo y marca en una máscara de 8 bits las salidas que traían un valor fuera del rango del tipo.
+  - [ ] `validate()` recorre `validateOutput(i)`; `applyPatchJson` usa las dos por dentro y su interfaz no cambia.
+  - [ ] Con la referencia de T-23 repetida, las respuestas de la matriz de pines son idénticas a las de antes.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, contra la referencia de T-23)
+- **Verificación:** compilación · los cinco entornos; placa · `python.exe tools/api_referencia.py --url http://<ip>` y diff vacío con T-23; `python.exe tools/test-api.py --url http://<ip> --non-interactive` pasa.
+- **Riesgo y autorización:** toca la validación de GPIO (zona frágil Z-9); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-8. En esta tarea la máscara se rellena pero nadie la usa todavía (la usan T-27 y T-40). En C3 y S3 se recorta e ignora como hoy.
+- **Ejecución:** —
+
+### T-27 · Validar los pines de salida con la tabla de la placa
+
+- **Requisitos:** RF-15, RF-16
+- **Objetivo:** en `esp32dev`, `GpioConfig` rechaza los pines que la tabla de RN-9 no admite, incluido un valor fuera del rango del tipo.
+- **Archivos:** modificar `firmware/src/core/Config.cpp`, `firmware/src/core/Config.h`, `tools/test-api.py` (casos de pines) · no tocar `ApiService`
+- **Hecho cuando:**
+  - [ ] Un pin fuera de rango, inexistente o de flash responde HTTP 400 `invalid_pin_output_<i>` o `pin_reserved_output_<i>` y no cambia nada; `pin: 200` se rechaza en lugar de ignorarse (`parsePatchJson`, solo en ESP32).
+  - [ ] Los pines 34, 35, 36, 37, 38 y 39 responden `pin_input_only_output_<i>`.
+  - [ ] `-1` sigue dejando la salida desactivada y dos salidas con el mismo pin responden `pin_conflict_output_<a>_output_<b>` en lugar de `duplicate_pin_outputs_<j>_<i>`.
+  - [ ] En C3 y S3 la validación sigue como hoy (compilan y la tabla de T-24 lo reproduce).
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la lógica está probada en T-24)
+- **Verificación:** placa · `python.exe tools/api_referencia.py --url http://<ip>` frente a la referencia de T-23: solo difieren los pines que deben cambiar; casos nuevos en `tools/test-api.py` (UAT-15 y UAT-16).
+- **Riesgo y autorización:** cambio de conducta (un pin fuera del tipo pasa de ignorarse a rechazarse; CHANGELOG en T-44); toca la validación de GPIO; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-6 y DA-8. Usa la máscara de T-26 para el valor fuera del tipo. La API no cambia de forma (solo códigos). El código `pin_conflict_output_<a>_output_<b>` lo produce la función de T-25 (una sola regla: `Config.cpp` la llama, no la reescribe). PA-4: `pin_conflict_output_<a>_output_<b>` sustituye a `duplicate_pin_outputs_<j>_<i>` (`Config.cpp:666-671`), sin compatibilidad; se anota en el CHANGELOG (T-44).
+- **Ejecución:** —
+
+### T-28 · Rechazar más de cuatro salidas en ESP32
+
+- **Requisitos:** RF-19
+- **Objetivo:** un array `gpio.outputs` con más de 4 salidas se rechaza en ESP32 en lugar de recortarse.
+- **Archivos:** modificar `firmware/src/core/Config.cpp`, `tools/test-api.py` · no tocar C3 y S3
+- **Hecho cuando:**
+  - [ ] En `esp32dev`, un `PATCH` con 5 salidas responde HTTP 400 `too_many_outputs` y no cambia nada; con 4 se acepta.
+  - [ ] En C3 y S3 se sigue recortando a 4 como hoy.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `PATCH /api/v1/config/gpio` con 5 salidas (UAT-19), y con 4; compilación · los cinco entornos.
+- **Riesgo y autorización:** cambio de conducta (de recortar a rechazar); CHANGELOG en T-44; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** `Config.cpp:693` recorta hoy; DA-6: la regla se detecta en `parsePatchJson`, solo con `CONFIG_IDF_TARGET_ESP32`.
+- **Ejecución:** —
+
+### T-29 · Mover los picos por salida a la base del driver
+
+- **Requisitos:** habilitadora
+- **Objetivo:** el máximo histórico de LEDs de cada salida vive en `LedDriver` y se consulta con `outputPeakLedCount(i)`.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/drivers/LedDriverNeoPixelBus.h`, `firmware/src/drivers/LedDriverNeoPixelBus.cpp` · no tocar FastLED ni digital
+- **Hecho cuando:**
+  - [ ] `peakLedCounts_` pasa de `LedDriverNeoPixelBus` a la base, se actualiza en `configure` y solo sube; un reinicio lo pone a cero.
+  - [ ] `outputPeakLedCount(i)` lo expone y el bus de NeoPixelBus se sigue creando con el máximo histórico de cada salida.
+  - [ ] En placa, cambiar `ledCount` de 1500 a 10 y a 1500 sigue funcionando sin reinicio.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** compilación · los cinco entornos; placa · tres `PATCH /gpio` de `ledCount` (1500, 10, 1500) con la tira encendida y sin reinicio.
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** DA-7; RN-11: el bus guarda el máximo histórico hasta reiniciar.
+- **Ejecución:** —
+
+### T-30 · Devolver el resultado de configure con vuelta atrás
+
+- **Requisitos:** RF-14
+- **Objetivo:** `configure` y `begin` devuelven `bool`, las reservas de configuración usan `new (std::nothrow)` y un fallo restaura la configuración anterior y responde `insufficient_memory`.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/drivers/LedDriverNeoPixelBus.cpp`, `firmware/src/api/ApiService.cpp`, `firmware/src/services/ProfileService.cpp`, `firmware/src/main.cpp` · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] `configure` y `begin` devuelven `bool`; `begin` devuelve `false` si alguna salida activa no tiene bus (hoy se salta en silencio, `LedDriverNeoPixelBus.cpp:315-317`).
+  - [ ] Los picos solo se confirman cuando `configure` y `begin` terminan bien; si no, se restauran (la capacidad del buffer lógico se une en T-47).
+  - [ ] En cada punto de confirmación el orden es asignar, aplicar al driver y solo si va bien `requestSaveConfig` y `syncDefaultProfileFromActiveConfig` (hoy van antes, `ApiService.cpp:1402-1412`).
+  - [ ] Si falla, se restauran la copia de la configuración y los picos, se vuelve a aplicar, la API responde `insufficient_memory` (en el enum del OpenAPI) y queda traza por Serie; ni el archivo ni el perfil por defecto guardan la que falló.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** compilación · los cinco entornos; placa · una configuración que no cabe devuelve `insufficient_memory` y la anterior sigue funcionando (si no se puede provocar el fallo en el DevKit, revisión del camino de restauración); la configuración válida se guarda como antes.
+- **Riesgo y autorización:** toca varios puntos de confirmación y la persistencia (DA-10); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-10. La vuelta a la configuración anterior es de mejor esfuerzo: en ESP32 la cubre el tope T; en C3 y S3, sin presupuesto, puede no lograrse y queda la traza. `nothrow` devuelve `nullptr` con o sin excepciones en el núcleo (RI-12).
+- **Ejecución:** —
+
+### T-31 · Añadir heapLargestBlockBytes a las métricas
+
+- **Requisitos:** RF-34
+- **Objetivo:** `GET /api/v1/metrics` incluye `heapLargestBlockBytes`, el mayor bloque contiguo libre del heap.
+- **Archivos:** modificar `firmware/src/services/RenderMetricsService.h`, `firmware/src/services/RenderMetricsService.cpp`, `firmware/src/api/ApiService.cpp` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] `/metrics` devuelve `heapLargestBlockBytes` como entero ≥ 0 y ≤ `heapFreeBytes`.
+  - [ ] El campo figura en el esquema OpenAPI y en la salida por Serie.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `GET /api/v1/metrics` con el dispositivo en marcha (UAT-34).
+- **Riesgo y autorización:** añade un campo a la API; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** cómo se mide con el núcleo 2.0.17 lo decide el programador.
+- **Ejecución:** —
+
+### T-32 · Crear el validador de hardware común
+
+- **Requisitos:** RF-18, RF-20
+- **Objetivo:** existe un único punto, `HardwareValidation`, que convierte `GpioConfig`, `MicrophoneConfig` y los picos del driver en la vista de la librería y devuelve el primer error o los avisos.
+- **Archivos:** crear `firmware/src/core/HardwareValidation.h`, `firmware/src/core/HardwareValidation.cpp` · no tocar `ApiService`, `ProfileService`
+- **Hecho cuando:**
+  - [ ] Descartada: su contenido pasa a T-33 (Cuestionador #9, sin verificación propia).
+- **Pruebas:** no aplica: adaptador sin lógica propia, la lógica está probada en T-24 y T-25 (DT-3)
+- **Verificación:** compilación · los cinco entornos; su comportamiento se comprueba por la API en T-33 y T-34.
+- **Riesgo y autorización:** ninguno (nadie la llama todavía).
+- **Notas:** DA-6 y C-5. Los puntos de confirmación están en «Interfaces y contratos» de la arquitectura.
+- **Ejecución:** —
+
+### T-33 · Aplicar el validador en las rutas PATCH de hardware
+
+- **Requisitos:** RF-17, RF-18, RF-20, RF-21
+- **Objetivo:** existe el validador común `HardwareValidation` y `PATCH /config/gpio` y `PATCH /config/microphone`, por HTTP y por Serie, validan choques sobre la configuración completa antes de asignar y devuelven `warnings`.
+- **Archivos:** crear `firmware/src/core/HardwareValidation.h`, `firmware/src/core/HardwareValidation.cpp` · modificar `firmware/src/api/ApiService.cpp`, `firmware/src/api/ApiService.h`, `tools/test-api.py` · no tocar `ProfileService`
+- **Hecho cuando:**
+  - [ ] `HardwareValidation` convierte candidatos (`GpioConfig`, `MicrophoneConfig`, pin del sensor, picos) en la vista de la librería y devuelve el primer error de choque o de presupuesto o los avisos; no lee la configuración viva; su cabecera lista los puntos de confirmación; en C3 y S3 no devuelve errores ni avisos.
+  - [ ] Cada una de las cuatro rutas hace copia, parche, `HardwareValidation` con la otra sección viva y asigna solo si pasa (el patrón de `config/all`).
+  - [ ] Un choque responde HTTP 400 `pin_conflict_<a>_<b>` (sin prefijo de sección) y no cambia nada; `PATCH /microphone` que activa el micrófono sobre un pin LED se rechaza.
+  - [ ] Las respuestas de éxito llevan siempre `warnings` (vacío si no hay): pin 12 devuelve HTTP 200 `ok: true` con `"warnings":["boot_pin_output_<i>"]`.
+  - [ ] Los códigos nuevos (`pin_reserved_output_<i>`, `pin_conflict_<a>_<b>`) figuran en el enum de `errorResponse` del OpenAPI y hay un caso de API por ruta en `tools/test-api.py`.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `python.exe tools/test-api.py --url http://<ip> --non-interactive` con los casos nuevos (UAT-17, UAT-18 y UAT-21).
+- **Riesgo y autorización:** cambia el contrato de las rutas (solo campos añadidos); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-6. Rutas: `ApiService.cpp:1396`, `:1357` (HTTP) y `:628`, `:589` (Serie). `GET`/`PATCH` mantienen el formato `{"ok":false,"error":"<código>"}` (RS-6).
+- **Ejecución:** —
+
+### T-34 · Aplicar el validador en config/all, perfiles e importación
+
+- **Requisitos:** RF-17, RF-18, RF-21
+- **Objetivo:** `POST /config/all` (HTTP y Serie), guardar y aplicar perfil e importación validan choques sobre candidatos antes de asignar y devuelven `warnings`.
+- **Archivos:** modificar `firmware/src/api/ApiService.cpp`, `firmware/src/services/ProfileService.cpp`, `firmware/src/services/ProfileService.h`, `tools/test-api.py` · no tocar `StorageService`
+- **Hecho cuando:**
+  - [ ] `POST /config/all` (`ApiService.cpp:2133-2245`, `:786-850`), `applyProfileById`, `applyProfileFromJson`, guardar perfil e importación llaman al validador sobre candidatos y antes de asignar.
+  - [ ] El choque responde `pin_conflict_<a>_<b>` sin prefijo de sección; el resto de errores conserva el prefijo de sección de hoy; un perfil que intercambia LED 5↔4 con `ws` 4↔5 se aplica.
+  - [ ] Las respuestas de éxito de `config/all` y de aplicar perfil llevan `warnings` siempre.
+  - [ ] `Grep` de las asignaciones de `gpioConfig_` y `microphoneConfig_`: ninguna sin el validador delante (RG-1), y hay un caso de API por punto en `tools/test-api.py`.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `python.exe tools/test-api.py --url http://<ip> --non-interactive` con los casos nuevos (UAT-18) y el `Grep` con su resultado en «Ejecución».
+- **Riesgo y autorización:** cambia el contrato de varias rutas y de los perfiles guardados (RI-3); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-6 y RG-1. No se mete el validador en `ProfileService::applyActiveConfig` (corre con la configuración ya asignada). Diseño Z-9, Z-10.
+- **Ejecución:** —
+
+### T-35 · Contar las configuraciones rechazadas
+
+- **Requisitos:** RF-33
+- **Objetivo:** `GET /api/v1/metrics` incluye `configRejectedCount` con las configuraciones rechazadas con HTTP 400 desde el arranque.
+- **Archivos:** modificar `firmware/src/api/ApiService.cpp`, `firmware/src/api/ApiService.h`, `firmware/src/services/RenderMetricsService.cpp` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] Cada respuesta 400 de las vías de configuración (API, perfil o importación) incrementa un contador `uint32` que solo escribe `dux-control`.
+  - [ ] `/metrics` lo devuelve y figura en el OpenAPI; `POST /metrics/reset` no lo pone a cero y un reinicio sí.
+  - [ ] Tras 3 `PATCH` rechazados vale 3.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · reiniciar, 3 `PATCH` rechazados con 400, `GET /metrics`, `POST /metrics/reset`, `GET /metrics` y reiniciar (UAT-33).
+- **Riesgo y autorización:** añade un campo a la API; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** RF-33; el contador se cuenta en las mismas rutas de T-33 y T-34.
+- **Ejecución:** —
+
+### T-36 · Medir el tope de LEDs del DevKit
+
+- **Requisitos:** RF-20, RNF-3
+- **Objetivo:** se conoce el tope T de LEDs de `esp32dev` medido con el caso más caro y con las condiciones escritas.
+- **Archivos:** crear `docs/baseline/PRESUPUESTO-LEDS-<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] T es el mayor total de LEDs con el que, en `esp32dev`, tras una transición, con todas las salidas RGBW repartidas en 4 salidas y con el efecto de menor `heapMinFreeBytes`, `heapFreeBytes` queda ≥ 30000 B y `heapLargestBlockBytes` ≥ el mayor buffer individual más 8192 B.
+  - [ ] Queda escrito qué efecto es el de menor `heapMinFreeBytes` (medido entre los 22) y el coste por LED (bus + 4 B del buffer lógico + 4 B del frame de transición).
+  - [ ] El archivo dice que el presupuesto cuenta el máximo desde el arranque y que un reinicio lo libera.
+- **Pruebas:** no aplica: medición
+- **Verificación:** placa · el usuario configura por `PATCH /gpio` totales crecientes (sin validador de presupuesto todavía) y pega `/metrics`; el programador calcula T.
+- **Riesgo y autorización:** puede reiniciar la placa por falta de memoria al probar totales altos; subir firmware lo pregunta el arnés. Recuperación (Cuestionador #13): en F2 el lienzo y el frame de transición aún usan `new` normal y la configuración se guarda, así que una configuración que no cabe puede dejar la placa reiniciándose en bucle; antes de medir se deja a mano un `/config.json` válido para subir con `uploadfs` (o se mide sin persistir).
+- **Notas:** RN-11 y DA-7: el tope se fija contando ya los buffers de la entrega 3 (RI-18); como DA-9 reutiliza `frameColors_`, la entrega 3 no añade coste por LED. La medición se repite en la entrega 3 (T-66).
+- **Ejecución:** —
+
+### T-37 · Rechazar la configuración que supera el presupuesto
+
+- **Requisitos:** RF-20, RF-21
+- **Objetivo:** una configuración que supera el tope T se rechaza con `led_budget_exceeded` por todas las vías de confirmación.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PinRules.cpp` (valor de T de la tabla de ESP32), `firmware/src/core/HardwareValidation.cpp`, `firmware/src/api/ApiService.cpp`, `tools/test-api.py` · no tocar los backends
+- **Hecho cuando:**
+  - [ ] T figura en la tabla de ESP32 con las condiciones de su medición como comentario.
+  - [ ] Un total > T devuelve HTTP 400 `led_budget_exceeded` sin cambios, por HTTP y por Serie, en los puntos de T-33 y T-34; `led_budget_exceeded` figura en el enum del OpenAPI.
+  - [ ] La secuencia de UAT-20 (1500 → 10 LEDs en una salida, otra a 1500 y 4 × 1500) da en cada paso el resultado calculado con T y el pico de RN-11.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la regla está probada en T-25)
+- **Verificación:** placa · secuencia de UAT-20 con `PATCH /gpio` y `GET /metrics` (`heapFreeBytes` ≥ 30000, `heapLargestBlockBytes` ≥ mayor buffer + 8192).
+- **Riesgo y autorización:** cambio de conducta (se rechazan configuraciones que hoy se aceptan); CHANGELOG en T-44; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-7 y RN-11. Cerrar la entrega 2 sin T es incumplir RF-20; si T-36 no encuentra un valor que cumpla, se devuelve al Faseador por el canal `bloqueo`.
+- **Ejecución:** —
+
+### T-38 · Ajustar el micrófono a las reglas de ESP32
+
+- **Requisitos:** RF-27
+- **Objetivo:** los pines del micrófono se validan contra la tabla de ESP32 solo con el micrófono activo y el perfil por defecto es el de Gledopto solo en ESP32.
+- **Archivos:** modificar `firmware/src/core/Config.cpp`, `firmware/src/core/Config.h`, `tools/test-api.py` · no tocar `ApiService`
+- **Hecho cuando:**
+  - [ ] En `esp32dev` con la configuración de fábrica, `PATCH /api/v1/config/microphone {"microphone":{"gainPercent":50}}` (ruta y cuerpo como `ApiService.cpp:985` y `:2957`) responde 200 y el perfil Gledopto se conserva.
+  - [ ] Los pines `bclk`, `ws` y `din` se validan contra la tabla de ESP32 solo con el micrófono activo.
+  - [ ] Un micrófono guardado con pines válidos no vuelve a los valores por defecto al arrancar.
+  - [ ] En C3 y S3 el perfil de micrófono por defecto es neutro y `PATCH /microphone` con la configuración de fábrica devuelve 200 (revisión de código o prueba native, no en placa; si la ruta es otra, manda la de `ApiService.cpp`).
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la tabla de pines está probada en T-24)
+- **Verificación:** placa · el `PATCH` con la configuración de fábrica y reinicio (UAT-27); compilación · los cinco entornos.
+- **Riesgo y autorización:** hardware: pines del micrófono (21, 5, 26 de Gledopto) en la configuración por defecto de C3 y S3; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** `Config.cpp:299-305`, `:314`, `:408-410`, `:488-490`. Con el micrófono Gledopto activo hay choque con el pin 5 por defecto y se avisa (RI-4, decisión del usuario).
+- **Ejecución:** —
+
+### T-39 · Publicar los avisos de arranque en bootWarnings
+
+- **Requisitos:** RF-32
+- **Objetivo:** `GET /api/v1/state` incluye `bootWarnings`, la lista de hasta 8 códigos de lo que el arranque restauró, desactivó, descartó o cedió.
+- **Archivos:** crear `firmware/lib/dux_logic/src/BootLog.h`, `firmware/lib/dux_logic/src/BootLog.cpp` (registro puro), `firmware/src/core/BootReport.h`, `firmware/src/core/BootReport.cpp` (envoltorio) · modificar `firmware/src/api/ApiService.cpp` · no tocar `StorageService`, `firmware/test/**`
+- **Hecho cuando:**
+  - [ ] El registro es fijo, de 8 códigos de hasta 47 caracteres, sin memoria dinámica ni cerrojo, y solo se escribe en `setup()` antes de crear las tareas; añadir el noveno aviso lo descarta.
+  - [ ] `/state` devuelve `bootWarnings` siempre (`[]` si no hay avisos) y figura en el OpenAPI.
+  - [ ] Los códigos posibles son `section_restored_<sección>`, `output_disabled_<i>`, `profile_discarded`, `pin_conflict_<a>_<b>` y `led_budget_exceeded`.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (el registro de 8 códigos descarta el noveno; rojo y verde en `tools/tdd.py`); placa · arranque limpio: `bootWarnings` es `[]` (UAT-32); revisión de que nada escribe el registro después de crear las tareas.
+- **Riesgo y autorización:** añade un campo a la API; sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-8 y C-14. Los avisos reales se rellenan en T-40, T-41 y T-42; el criterio de «10 avisos → 8» lo prueba aquí el registro de avisos en `dux_logic` (tdd).
+- **Ejecución:** —
+
+### T-40 · Desactivar al arrancar la salida inválida
+
+- **Requisitos:** RF-31
+- **Objetivo:** al arrancar en ESP32, una salida de `gpio` que no valida pasa a `pin` −1 y las demás salidas y secciones se conservan.
+- **Archivos:** modificar `firmware/src/services/StorageService.cpp`, `firmware/src/services/StorageService.h` · no tocar `ProfileService`
+- **Hecho cuando:**
+  - [ ] Dado un `/config.json` con una de tres salidas inválida (incluido un valor fuera del rango del tipo), esa salida queda con `pin` −1, las otras dos y el resto de secciones se conservan, con aviso por Serie y `output_disabled_<i>` en `bootWarnings`.
+  - [ ] Dos salidas con el mismo pin ≥ 0: la de mayor índice pasa a −1 con `output_disabled_<i>`.
+  - [ ] Si poner el pin a −1 no basta (por ejemplo, `ledType` inválido), la salida se sustituye entera por la de `GpioConfig::defaults()` con `pin` −1 e `id = i`.
+  - [ ] Un fallo no atribuible a una salida (más de 4 salidas, sección `power` inválida) deja `gpio` por defecto con aviso `section_restored_gpio`.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el LittleFS preparado)
+- **Verificación:** placa · subir al LittleFS los cuatro `/config.json` de UAT-31 y comprobar el log de arranque y `/state` en cada uno.
+- **Riesgo y autorización:** cambia lo que carga el arranque (RI-3, RG-12); subir el LittleFS y el firmware siempre se preguntan.
+- **Notas:** DA-8 y RN-10. Una salida marcada por la máscara nunca se queda con un pin que el usuario no configuró. El presupuesto solo avisa (T-41). Diseño R-19 a R-22.
+- **Ejecución:** —
+
+### T-41 · Resolver al arrancar los conflictos de hardware
+
+- **Requisitos:** RF-18, RF-20, RF-31
+- **Objetivo:** al arrancar, un choque entre secciones cede la función correspondiente y una configuración que solo incumple el presupuesto se conserva, ambos con aviso.
+- **Archivos:** modificar `firmware/src/main.cpp`, `firmware/src/core/HardwareValidation.cpp`, `firmware/src/core/BootReport.cpp` · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] Hay una sola llamada al validador en `setup()`, después de `storageService.begin()` y `applyStartupProfile()` y antes de `ledDriver.configure()`.
+  - [ ] Un choque entre secciones desactiva la función que cede (micrófono `enabled = false` o sensor `thermalThrottlingEnabled = false`), conserva sus pines, mantiene las salidas LED y escribe una línea por Serie y `pin_conflict_<a>_<b>` en `bootWarnings`.
+  - [ ] Una configuración de `gpio` que solo supera el presupuesto se conserva entera, con aviso `led_budget_exceeded`.
+  - [ ] Un pin de arranque válido (RF-17) no genera aviso de arranque.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · LittleFS con un micrófono activo sobre un pin LED y otro con `gpio` por encima de T (UAT-31); log de arranque y `/state`.
+- **Riesgo y autorización:** cambia lo que carga el arranque; si `configure` falla al arrancar con una configuración conservada por presupuesto, T-30 deja la traza y se aplica la configuración por defecto de la salida (a confirmar al probarlo); subir el LittleFS y el firmware siempre se preguntan.
+- **Notas:** DA-6 y DA-8. Cubre carga, migración de archivos antiguos y perfil de arranque con una sola llamada.
+- **Ejecución:** —
+
+### T-42 · Adaptar los perfiles de arranque a ESP32
+
+- **Requisitos:** RF-31
+- **Objetivo:** al arrancar, un perfil de usuario que no valida se descarta con aviso y el perfil integrado Gledopto solo se crea en ESP32.
+- **Archivos:** modificar `firmware/src/services/ProfileService.cpp`, `firmware/src/services/ProfileService.h`, `firmware/src/services/StorageService.cpp` · no tocar el resto
+- **Hecho cuando:**
+  - [ ] Dado un `/profiles.json` con un perfil inválido que es el de arranque, se descarta con el aviso `[profiles] skipping …` y `profile_discarded` en `bootWarnings`, y arranca el perfil por defecto; ninguna otra sección ni perfil se pierde.
+  - [ ] En `esp32dev` existe el perfil Gledopto; en C3 y S3 (compilación) no se crea.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · LittleFS con el `/profiles.json` de UAT-31, log de arranque y `GET /api/v1/profiles`; compilación · los cinco entornos.
+- **Riesgo y autorización:** cambia lo que carga el arranque; subir el LittleFS y el firmware siempre se preguntan.
+- **Notas:** diseño R-21 y R-22, C-15. En C3 y S3 el resto del comportamiento es el de hoy.
+- **Ejecución:** —
+
+### T-43 · Medir el rendimiento de la entrega 2
+
+- **Requisitos:** RNF-1, RNF-3, RNF-4, RNF-5, RNF-6, RNF-8
+- **Objetivo:** el rendimiento y la memoria de la entrega 2 en ESP32 DevKit están medidos y comparados con el baseline, y los 50 ciclos de reconfiguración están anotados.
+- **Archivos:** crear `docs/baseline/BASELINE_entrega2_<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] Compilan los cinco entornos y las cinco escenas cumplen RNF-1 y RNF-4; RNF-5 con 10 min.
+  - [ ] Con la configuración máxima aceptada y el efecto de menor `heapMinFreeBytes`: `heapFreeBytes` ≥ 30000 y `heapLargestBlockBytes` ≥ el mayor buffer + 8192 (RNF-3).
+  - [ ] Los 50 ciclos de `PATCH /gpio` (1500 → 10 → 1500) en 60 min están medidos y anotados: `heapMinFreeBytes` frente al valor tras el primer ciclo (RNF-8, UAT-37); si la bajada supera 2048 B se anota también y se avisa al Orquestador (se adelantaría la regla de capacidad a `frameColors_` y al frame de transición).
+  - [ ] Cada valor se compara con T-06 y T-21.
+- **Pruebas:** no aplica: medición
+- **Verificación:** placa · procedimiento de T-06 más los 50 ciclos con `python.exe tools/api_referencia.py` o un bucle del usuario.
+- **Riesgo y autorización:** subir firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** en esta entrega RNF-8 se mide y se anota; empieza a bloquear en F3 (T-66).
+- **Ejecución:** —
+
+### T-44 · Preparar la liberación de la entrega 2
+
+- **Requisitos:** RF-21, RNF-6
+- **Objetivo:** versión, CHANGELOG y documentación de la entrega 2 están al día y sincronizados.
+- **Archivos:** modificar `CHANGELOG.md`, `README.md`, `docs/wiki/API-v1.md`, `docs/wiki/Configuration-Schema.md`, `docs/wiki/GPIO-Profiles.md`, `docs/wiki/FAQ.md`, y los sitios de `.agentes/version.json` mediante `tools/version.py` · no tocar `.agentes/**`
+- **Hecho cuando:**
+  - [ ] `python.exe tools/version.py --write` (autorizado por el usuario) y `--check` sin errores.
+  - [ ] El CHANGELOG anota los cambios de conducta: más de 4 salidas y valores fuera del tipo pasan de recortarse o ignorarse a rechazarse en ESP32, `duplicate_pin_outputs_<j>_<i>` pasa a `pin_conflict_output_<a>_output_<b>` sin compatibilidad (PA-4), el tope de LEDs T con su condición de medida, los avisos de arranque y que C3 y S3 no están probados.
+  - [ ] `API-v1.md`, `Configuration-Schema.md` y `GPIO-Profiles.md` documentan los códigos nuevos, `warnings`, `bootWarnings`, `configRejectedCount`, `heapLargestBlockBytes`, el presupuesto (un reinicio lo libera) y la regla de validación por placa; las notas de discrepancia de T-04 que ya no valgan se corrigen.
+  - [ ] Compilan los cinco entornos.
+- **Pruebas:** no aplica: documentación y versión
+- **Verificación:** compilación · los cinco `pio run -e <entorno>`; `python.exe tools/version.py --check` sin errores.
+- **Riesgo y autorización:** `version.py --write` siempre pregunta; la etiqueta git la crea el usuario.
+- **Notas:** DT-8. El manual de usuario lo amplía el Documentador en el cierre de fase.
+- **Ejecución:** —
+
+### T-45 · Caracterizar el streaming actual con un frame de rampa
+
+- **Requisitos:** habilitadora
+- **Objetivo:** existe un emisor DDP de pruebas y un registro de lo que el streaming escribe hoy en el bus con una rampa de 0 a 255, antes de mover el brillo y la gamma.
+- **Archivos:** crear `tools/ddp_emisor.py`, `docs/baseline/STREAMING-REFERENCIA-<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] `tools/ddp_emisor.py` (solo biblioteca estándar) envía por UDP al puerto 4048 un frame DDP de color fijo o de rampa 0..255 por canal, durante un tiempo dado y con la cadencia elegida.
+  - [ ] Con la rampa y brillo 128 y 255, el volcado de RF-28 de la salida 0 queda guardado: hoy el streaming no lleva gamma y se escala una sola vez (diseño C-16).
+  - [ ] El mismo emisor envía un frame de (100, 100, 100) y el volcado correspondiente queda registrado.
+- **Pruebas:** no aplica: caracterización del estado actual
+- **Verificación:** placa · el dispositivo en modo cliente, `python.exe tools/ddp_emisor.py --host <ip> --rampa` y el volcado por Serie.
+- **Riesgo y autorización:** envía UDP a la placa (lo pregunta el arnés); sube firmware si hace falta.
+- **Notas:** el usuario no tiene emisores de terceros (acta 11): este emisor sirve también a T-65 y a UAT-1 y UAT-29. Diseño Z-19.
+- **Ejecución:** —
+
+### T-46 · Crear la bandera de escena determinista
+
+- **Requisitos:** RF-35
+- **Objetivo:** en una compilación `DUX_DEBUG`, una orden por Serie congela el reloj de efectos, fija la semilla de los efectos con azar y fija un `audioLevel`.
+- **Archivos:** crear `firmware/src/core/DebugScene.h`, `firmware/src/core/DebugScene.cpp` · modificar `firmware/src/effects/EffectEngine.cpp`, `firmware/src/effects/EffectManager.cpp`, `firmware/src/effects/visual-only/EffectRandomColorPop.cpp`, `firmware/src/effects/audio-reactive/EffectStellarTwinkle.cpp`, y los seis efectos de audio que leen `millis()`/`micros()` directamente (`EffectAudioPulse.cpp`, `EffectAudioNeonEq.cpp`, `EffectAudioRainbowWave.cpp`, `EffectAudioSectionStrobe.cpp`, `EffectAudioSpectrum.cpp`, `EffectAudioSpectrumChase.cpp`; una línea cada uno), `firmware/src/api/ApiService.cpp`, `platformio.ini` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] Todos los efectos leen el tiempo del reloj de efectos congelable y ninguno llama a `millis()` ni `micros()` por su cuenta (Grep sin resultados en `firmware/src/effects/**` salvo el reloj).
+  - [ ] Con `DUX_DEBUG`, `POST /api/v1/debug/scene {"freeze":true,"timeMs":<t>,"seed":<s>,"audioLevel":<0..255>}` y `{"freeze":false}` existen solo por Serie.
+  - [ ] Dada la misma escena con la bandera activa, dos volcados de RF-28 son idénticos.
+  - [ ] En la compilación normal la orden no existe (respuesta de orden desconocida) y la bandera no se persiste: tras reiniciar está desactivada.
+  - [ ] El gestor fija `audioLevel` al empezar el frame con el mutex de CoreState tomado.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · compilar con el entorno `DUX_DEBUG`, activar la bandera, pedir dos volcados y compararlos; compilar sin ella y comprobar que la orden no existe; reiniciar (UAT-35).
+- **Riesgo y autorización:** añade un entorno o bandera de compilación `DUX_DEBUG` a `platformio.ini` (RS-7): lo autoriza el usuario al aprobar la tarea; sube firmware (lo pregunta el arnés).
+- **Notas:** DA-11 y C-15. Es la primera tarea de funcionalidad de F3 (DT-7): sin ella se retiran los criterios byte a byte de RF-12 y RF-36. Las medidas de rendimiento se hacen con la compilación normal (SP-21).
+- **Ejecución:** —
+
+### T-47 · Hacer persistente el buffer lógico del driver
+
+- **Requisitos:** RF-1, RF-14
+- **Objetivo:** `frameColors_` es el buffer lógico persistente, con capacidad `max(ledCount, pico)` por salida, reservado al configurar y a cero tras reconfigurar.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp` · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] El buffer se reserva con `new (std::nothrow)` en `configure`, solo si se supera la capacidad Σ max(`ledCount`, pico); el resto de reconfiguraciones no reservan.
+  - [ ] Queda a cero tras reconfigurar, al activar un efecto y al pasar de streaming a efectos.
+  - [ ] Cuando cambia `ledCount`, el buffer tiene el tamaño nuevo en el siguiente frame.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `PATCH /gpio` de `ledCount` 60 → 300 → 60 con un efecto en marcha: el frame se ve completo y a cero tras cada reconfiguración (volcado); revisión de que `ledCount` bajando y subiendo sin pasar del pico no reserva.
+- **Riesgo y autorización:** toca el buffer central del driver (DA-9); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** DA-9 (1) y DA-10; el frame de transición sigue la misma regla en T-49. Los picos y la capacidad se confirman solo si `configure` termina bien (T-30).
+- **Ejecución:** —
+
+### T-48 · Convertir el lienzo en vista del buffer lógico
+
+- **Requisitos:** RF-1, RF-14
+- **Objetivo:** `EffectCanvas1D` es una vista (puntero y tamaño) sobre el buffer lógico de una salida, sin memoria propia, y los 13 efectos visuales dejan de reservar el lienzo en cada frame.
+- **Archivos:** modificar `firmware/src/effects/EffectCanvas1D.h`, `firmware/src/effects/EffectCanvas1D.cpp`, los 13 efectos de `firmware/src/effects/visual-only/*.cpp`, `firmware/src/drivers/LedDriver.h` (`pixelSpan(i)`) · no tocar los efectos de audio
+- **Hecho cuando:**
+  - [ ] `Grep` de `allocate()` en `firmware/src/effects/` sin resultados (hoy 16 apariciones en 13 efectos).
+  - [ ] El lienzo no tiene memoria propia y su `blur` no reserva.
+  - [ ] En escena determinista (T-46), el volcado de cada uno de los 13 efectos coincide con el de antes del cambio, byte a byte.
+  - [ ] `flushToDriver` (`EffectCanvas1D.cpp:139-153`) se conserva y sigue enviando cada píxel por `setPixelColor`, de modo que ningún estado intermedio deja la tira sin imagen; hay un buffer lógico de 4 B por píxel y el del bus, sin tercera copia. Desde T-51 su bucle copia el buffer sobre sí mismo y es inocuo; retirarlo (los 13 efectos lo llaman) no entra en este documento.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado)
+- **Verificación:** placa · volcar antes y después de este cambio los 13 efectos con la bandera de T-46 y comparar; compilación · los cinco entornos.
+- **Riesgo y autorización:** toca 13 efectos; riesgo de regresión visual (RI-6); sube firmware (lo pregunta el arnés).
+- **Notas:** DA-9 (2). Quince archivos de producción justificados: cada efecto cambia una línea de reserva por una vista y no se pueden dejar a medias. Los tres efectos con estela siguen vaciando el lienzo en cada frame hasta T-56 a T-58.
+- **Ejecución:** —
+
+### T-49 · Quitar las reservas del render
+
+- **Requisitos:** RF-14
+- **Objetivo:** ningún código alcanzable desde `renderFrame` reserva memoria; el frame de transición se reserva al configurar.
+- **Archivos:** modificar `firmware/src/effects/EffectEngine.cpp`, `firmware/src/effects/EffectManager.cpp`, `firmware/src/drivers/LedDriver.cpp` (aviso al gestor al configurar) · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] `Grep` de `new`, `new[]` y `malloc` en el código alcanzable desde `renderFrame` sin resultados, incluidos `EffectCanvas1D::blur` y `EffectEngine::blur1D` (que se hace en sitio, con el valor anterior en una variable).
+  - [ ] El frame de transición se reserva al configurar con capacidad `max(ledCount, pico)` y `new (std::nothrow)`; una salida cuyo `ledCount` baja y vuelve a subir sin pasar del pico no hace ninguna reserva nueva.
+  - [ ] Las comprobaciones de `nullptr` tras un `new` normal que no pueden cumplirse desaparecen.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, más revisión)
+- **Verificación:** placa · con un efecto 10 min, `heapMinFreeBytes` baja ≤ 2048 B respecto al valor a los 60 s (UAT-14); `Grep` con el resultado en «Ejecución».
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** DA-10 y RN-8. `EffectEngine::blur1D` se queda (sin usos hoy) y pasa a usar C-1 sin reservas; quitarlo sería un borrado que pide autorización y no se propone. Dónde vive el frame de transición lo decide el programador dentro de DA-9 y DA-10 (consulta-arquitectura si duda).
+- **Ejecución:** —
+
+### T-50 · Crear la tabla de salida en la librería
+
+- **Requisitos:** RF-5, RF-10, RF-13, RF-30
+- **Objetivo:** la librería construye la tabla de salida por canal y calcula el detector de 32 bits sobre bytes ya procesados.
+- **Archivos:** crear `firmware/lib/dux_logic/src/OutputMath.h`, `firmware/lib/dux_logic/src/OutputMath.cpp` · no tocar `firmware/test/**`, `firmware/src/**`
+- **Hecho cuando:**
+  - [ ] La tabla gamma es `LUT[i] = ⌊255·(i/255)^2,2 + 0,5⌋`, igual que `gammaLut()`: `LUT[0] = 0`, `LUT[255] = 255`, no decreciente, `LUT[14] = 0` y `LUT[15] = 1`.
+  - [ ] Para todo B, K y canal 0..255, la tabla de una salida da `límite(⌊LUT[c]·B·K/65025 + 0,5⌋)` byte a byte contra una referencia en coma flotante; la variante sin gamma (streaming) da `límite(⌊c·B·K/65025 + 0,5⌋)`.
+  - [ ] El límite de potencia es la escala fija del peor caso de hoy y se aplica una sola vez.
+  - [ ] El detector de 32 bits devuelve la misma firma para la misma entrada, sin depender del número de LEDs.
+  - [ ] Una función pura decide el envío: envía si la firma cambió, si pasaron 1000 ms desde el último envío o si es el primer frame tras `begin()` o reconfigurar; T-64 solo la integra.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** ninguno.
+- **Notas:** RN-3, RN-7 y C-2. La función del detector (FNV-1a u otra) y la forma de calcular la tabla son del programador mientras cumplan RN-3 y RN-7. El límite se replica de `LedDriver.cpp` (escala fija calculada en `:132-139` y aplicada en `:268-283`; PA-15 del análisis).
+- **Ejecución:** —
+
+### T-51 · Aplicar la tabla de salida con gamma al enviar
+
+- **Requisitos:** RF-5, RF-10
+- **Objetivo:** `show(fuente, brillo, mezcla)` envía cada salida a través de su tabla (gamma para efectos, límite) y los backends reciben bytes ya procesados.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/drivers/LedDriverNeoPixelBus.h`, `firmware/src/drivers/LedDriverNeoPixelBus.cpp`, `firmware/src/drivers/LedDriverFastLed.h`, `firmware/src/drivers/LedDriverFastLed.cpp`, `firmware/src/drivers/LedDriverDigital.h`, `firmware/src/drivers/LedDriverDigital.cpp`, `firmware/src/effects/EffectManager.cpp`, `firmware/src/services/SyncService.cpp` · no tocar los efectos
+- **Hecho cuando:**
+  - [ ] `setPixelColor` y `setOutputColor` escriben solo el buffer lógico; `show` aplica por salida la tabla (con gamma si la fuente es «efectos», sin ella si es «externo» y sin gamma en las salidas digitales) y entrega a los backends los bytes con `writeBusPixel` y `writeBusLevel`; los backends ya no limitan.
+  - [ ] El gestor pasa brillo 255 (neutro) mientras los efectos siguen escalando por brillo (lo cambia T-53), de modo que no hay brillo doble; el streaming llama a `show(externo, 255)` con su `scaleRgb` de hoy.
+  - [ ] En escena determinista, el volcado de RF-28 coincide con la fórmula de RN-3 con B = 255 (gamma y límite una sola vez).
+  - [ ] El volcado sigue leyendo el bus (lo enviado).
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado; la fórmula está probada en T-50)
+- **Verificación:** placa · volcado de lava_flow con B = 255 comparado con la fórmula de RN-3 (UAT-10 en la verificación de fase) y compilación · los cinco entornos.
+- **Riesgo y autorización:** cambia lo que se ve (gamma 2,2: riesgo aceptado por el usuario, acta 11); CHANGELOG en T-67; sube firmware (lo pregunta el arnés).
+- **Notas:** DA-9 (3, 4) y DT-6. Diez archivos de producción justificados: el contrato `writeBusPixel` debe compilar en los tres backends a la vez y el streaming debe seguir entrando por la tabla sin doble gamma. La mezcla de transición sigue escribiendo el buffer hasta T-52 (las tres estelas no están todavía).
+- **Ejecución:** —
+
+### T-52 · Mezclar la transición dentro de show()
+
+- **Requisitos:** RF-7
+- **Objetivo:** la mezcla de la transición se hace dentro de `show()` en espacio lógico, sin escribir en el buffer lógico.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/effects/EffectManager.cpp` · no tocar los backends
+- **Hecho cuando:**
+  - [ ] `show(fuente, brillo, mezcla)` acepta la mezcla (frame anterior, `t256`, estilo) y la aplica antes de la tabla; `applyTransitionFrame` ya no llama a `setPixelColor`.
+  - [ ] En un `fade`, cada canal de cada píxel queda entre el mínimo y el máximo del origen y el destino; en un `wipe`, cada píxel es el de origen o el de destino; la salida es la tabla de RN-3 aplicada a la mezcla.
+  - [ ] Con dos efectos del mismo color fijo y límite con escala < 1, ningún frame de la transición es más oscuro que el saliente ni que el entrante.
+  - [ ] El frame de transición usa la capacidad de T-49 y el buffer lógico no se modifica durante la transición.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado)
+- **Verificación:** placa · la secuencia de T-16 repetida con el volcado en tres instantes (UAT-7).
+- **Riesgo y autorización:** cambia el camino de las transiciones; sube firmware (lo pregunta el arnés).
+- **Notas:** DA-9 (4): mezclar escribiendo en el buffer lógico destruiría la estela persistente de RF-2. Mantiene RF-7 de la entrega 1.
+- **Ejecución:** —
+
+### T-53 · Aplicar el brillo global solo en la tabla
+
+- **Requisitos:** RF-10, RF-6
+- **Objetivo:** el brillo global se aplica una sola vez, en la tabla de salida, y ningún efecto lo lee.
+- **Archivos:** modificar los 22 efectos de `firmware/src/effects/visual-only/*.cpp` y `firmware/src/effects/audio-reactive/*.cpp`, `firmware/src/effects/EffectEngine.cpp`, `firmware/src/effects/EffectEngine.h`, `firmware/src/effects/EffectManager.cpp` · no tocar los backends
+- **Hecho cuando:**
+  - [ ] `Grep` de `s.brightness`/`currentState.brightness` en `firmware/src/effects/**` sin lecturas en los efectos (hoy 30 apariciones en los 22 archivos).
+  - [ ] El gestor pasa `state.brightness` a `show()` y `scaleColor`/`scaleColorFloat` ya no escalan por brillo: el tope de la ganancia total pasa a 1 (RN-4).
+  - [ ] En escena determinista, el volcado coincide con RN-3 para B = 30, 120 y 255 (UAT-10).
+  - [ ] Stellar Twinkle a B = 50 con música fuerte no supera el brillo elegido.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado; la fórmula está probada en T-50)
+- **Verificación:** placa · volcado de lava_flow y Stellar Twinkle a los tres brillos frente a la fórmula de RN-3; `Grep` con el resultado en «Ejecución».
+- **Riesgo y autorización:** toca los 22 efectos (RI-11); cambia el redondeo del brillo; CHANGELOG en T-67; sube firmware (lo pregunta el arnés).
+- **Notas:** DA-9 y DT-6. Veintiséis archivos de producción justificados: es el mismo cambio mecánico en cada efecto; partirlo duplicaría el brillo entre tareas. La firma de `scaleColor` la decide el programador.
+- **Ejecución:** —
+
+### T-54 · Enviar el streaming por la tabla sin gamma
+
+- **Requisitos:** RF-29, RF-10
+- **Objetivo:** los frames DDP y E1.31 se escriben en el buffer lógico y salen por la tabla con brillo global, límite y sin gamma; `scaleRgb` desaparece.
+- **Archivos:** modificar `firmware/src/services/SyncService.cpp`, `firmware/src/services/SyncService.h` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] `renderExternalFrame` ya no llama a `scaleRgb` y llama a `show(externo, B)`.
+  - [ ] Un frame (100, 100, 100) con B = 255 sale con 100 (y no `LUT[100]`); con B = 128, con 50; con límite activo, aplicado una vez.
+  - [ ] El redondeo pasa de hacia abajo a «al más cercano» (diferencia ≤ 1).
+  - [ ] Al pasar de streaming a efectos el buffer lógico queda a cero.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el emisor de T-45; la fórmula está probada en T-50)
+- **Verificación:** placa · `python.exe tools/ddp_emisor.py --host <ip> --color 100,100,100` con B = 255 y 128, y volcado (UAT-29).
+- **Riesgo y autorización:** cambia el redondeo del streaming; CHANGELOG en T-67; sube firmware y envía UDP a la placa (los pregunta el arnés).
+- **Notas:** RN-16 y RF-29. No hay opción `streamingGamma` (acta 11). Compárese con la referencia de T-45.
+- **Ejecución:** —
+
+### T-55 · Crear el paso de estela por tiempo en la librería
+
+- **Requisitos:** RF-2, RF-30
+- **Objetivo:** la librería atenúa una estela por tiempo y compone cada canal como `max(fondo, estela)`.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PixelOps.h`, `firmware/lib/dux_logic/src/PixelOps.cpp` · no tocar `firmware/test/**`, los efectos
+- **Hecho cuando:**
+  - [ ] Un paso de atenuación deja cada canal en `⌊V·(255 − fade)/255⌋`, menor que V si V > 0 y fade > 0.
+  - [ ] Para todo V de 0 a 255 y todo `fade` entero de 18 a 24, la secuencia llega a 0 en ≤ 60 pasos.
+  - [ ] El número de pasos depende del tiempo: un paso de `fade` por cada 25 ms con el resto acumulado entre frames, igual para frames de 10 a 40 ms.
+  - [ ] El canal de salida es `max(fondo, estela)` y el byte alto vale 0.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (barrido de RF-2; rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** ninguno.
+- **Notas:** RN-15 y SP-19. `fade = 24 − 6·levelNorm` por paso de 25 ms viene de Gradient Meteor (PA-14). Cómo se acumulan los pasos entre frames es del programador mientras cumpla RN-15.
+- **Ejecución:** —
+
+### T-56 · Dar estela persistente a Gradient Meteor
+
+- **Requisitos:** RF-2
+- **Objetivo:** Gradient Meteor pinta solo la cabeza y su cola sale de la atenuación persistente entre frames.
+- **Archivos:** modificar `firmware/src/effects/visual-only/EffectGradientMeteor.cpp` · no tocar los otros efectos
+- **Hecho cuando:**
+  - [ ] El efecto no vacía el canvas en cada frame; pinta la cabeza y la cola sale de `fade = 24 − 6·levelNorm` por paso de 25 ms (hoy pinta toda la cola con `tailLen`).
+  - [ ] Cada canal de salida es `max(fondo, estela)`.
+  - [ ] Retirada la fuente, todo píxel vuelve al fondo en ≤ 60 pasos.
+  - [ ] Al activar el efecto y al reconfigurar, el buffer parte a cero.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la atenuación está probada en T-55)
+- **Verificación:** placa · con la bandera de T-46, volcados sucesivos: cabeza con cola decreciente y vuelta al fondo (UAT-2); `Grep` de `clear(` en el efecto.
+- **Riesgo y autorización:** cambia lo que se ve (CU-1); CHANGELOG en T-67; sube firmware (lo pregunta el arnés).
+- **Notas:** diseño Z-3 (`EffectGradientMeteor.cpp:43-69`).
+- **Ejecución:** —
+
+### T-57 · Dar estela persistente a Scanning Pulse
+
+- **Requisitos:** RF-2
+- **Objetivo:** Scanning Pulse gana una atenuación persistente entre frames, que hoy no tiene (solo `blur`).
+- **Archivos:** modificar `firmware/src/effects/visual-only/EffectScanningPulse.cpp` · no tocar los otros efectos
+- **Hecho cuando:**
+  - [ ] El efecto no vacía el canvas en cada frame y usa la atenuación de Gradient Meteor (`fade = 24 − 6·levelNorm` por paso de 25 ms).
+  - [ ] Cada canal de salida es `max(fondo, estela)`.
+  - [ ] Retirada la fuente, todo píxel vuelve al fondo en ≤ 60 pasos y no queda ninguno fijo.
+  - [ ] Al activar el efecto y al reconfigurar, el buffer parte a cero.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · volcados sucesivos con la bandera de T-46 (UAT-2); `Grep` de `clear(` en el efecto.
+- **Riesgo y autorización:** cambia lo que se ve; CHANGELOG en T-67; sube firmware (lo pregunta el arnés).
+- **Notas:** diseño Z-3 (`EffectScanningPulse.cpp:44`, `:65`, `:69`).
+- **Ejecución:** —
+
+### T-58 · Dar estela persistente a Triple Chase
+
+- **Requisitos:** RF-2
+- **Objetivo:** Triple Chase aplica el fondo como suelo (`max`) y no lo pinta encima de la estela.
+- **Archivos:** modificar `firmware/src/effects/visual-only/EffectTripleChase.cpp` · no tocar los otros efectos
+- **Hecho cuando:**
+  - [ ] El efecto no vacía el canvas en cada frame y usa la atenuación de Gradient Meteor.
+  - [ ] El fondo es el suelo de cada canal (`max(fondo, estela)`) y no se compone en cada píxel encima de la estela (hoy `:54`).
+  - [ ] Con las escenas `show` y `aggressive` de `IMPLEMENTACION_EFECTOS_WLED_ROADMAP.md`, ningún píxel queda fijo con un valor distinto del fondo durante más de 60 pasos tras retirarse la fuente.
+  - [ ] Al activar el efecto y al reconfigurar, el buffer parte a cero.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · volcados sucesivos de las escenas `show` y `aggressive` con la bandera de T-46 (UAT-2).
+- **Riesgo y autorización:** el roadmap (`:183-186`) quitó el posprocesado acumulativo de Triple Chase por «LEDs aparentemente fijos»: la causa real no está verificada (RI-9); sube firmware (lo pregunta el arnés).
+- **Notas:** diseño Z-3, D-2 y P-3. El criterio numérico de T-55 (barrido) cubre la parte matemática.
+- **Ejecución:** —
+
+### T-59 · Capturar el golden de los 13 efectos
+
+- **Requisitos:** RF-36
+- **Objetivo:** existe una referencia byte a byte de los 13 efectos de `visual-only` a brillo 30, 120 y 255 y un script que la compara.
+- **Archivos:** crear `tools/golden_efectos.py`; el script escribe `firmware/test/golden/` al capturar (salida del script, no se edita a mano) · no tocar `firmware/src/**`
+- **Hecho cuando:**
+  - [ ] El script captura por Serie, en una compilación `DUX_DEBUG` y en escena determinista, el volcado de los 13 efectos a B = 30, 120 y 255, y los compara con la referencia con tolerancia 0.
+  - [ ] Antes de capturar, dos volcados seguidos de cada escena son idénticos (UAT-35).
+  - [ ] Un cambio provocado de un byte falla señalando el efecto y el brillo.
+  - [ ] La captura se hace con el grupo RF-1, RF-2, RF-5, RF-10 y RF-14 terminado (T-47 a T-58) y antes de R3.
+- **Pruebas:** no aplica: es la herramienta de comparación; su verificación es provocar el fallo
+- **Verificación:** placa · `python.exe tools/golden_efectos.py --capturar --puerto <COM>` y después `--comparar`; cambiar un byte a mano en la referencia y ver el fallo.
+- **Riesgo y autorización:** abre el puerto serie y sube la compilación `DUX_DEBUG` (lo pregunta el arnés).
+- **Notas:** C-19 y DA-11. Los efectos de R2 (Lava Flow, Polar Ice, Trig Ribbon) tienen tolerancia 0 hasta T-63 y ±2 por canal si R2 se hace, con nueva captura anotada en el CHANGELOG. Si los efectos compilan en `native` (no lo hacen hoy, RI-21), el comparador pasa a native.
+- **Ejecución:** —
+
+### T-60 · Sacar de los bucles los cálculos fijos del frame
+
+- **Requisitos:** RF-12
+- **Objetivo:** los cálculos que no cambian entre píxeles de un mismo frame se hacen una vez antes del bucle, sin cambiar el resultado.
+- **Archivos:** modificar `firmware/src/effects/EffectEngine.cpp` y los efectos donde un cálculo constante está dentro del bucle por píxel (como mínimo `firmware/src/effects/visual-only/EffectLavaFlow.cpp`, `firmware/src/effects/visual-only/EffectPolarIce.cpp`, `firmware/src/effects/visual-only/EffectTripleChase.cpp`, `firmware/src/effects/audio-reactive/EffectTrigRibbon.cpp`, `firmware/src/effects/audio-reactive/EffectStellarTwinkle.cpp`, `firmware/src/effects/audio-reactive/EffectAudioNeonEq.cpp`) · no tocar el driver
+- **Hecho cuando:**
+  - [ ] Cada cálculo que no depende del píxel sale del bucle: el `scaleColorFloat(s.backgroundColor…)` de Lava Flow y Polar Ice (línea 54), Triple Chase L54, Trig Ribbon L62, Stellar Twinkle L81 y Audio Neon EQ L118, y `reactiveGain()` (que contiene el `powf`, `EffectEngine.cpp:90` y `:251`) se calcula una vez por frame y no por llamada a `scaleColorFloat`; además los que la búsqueda encuentre.
+  - [ ] Con la bandera de T-46, `audioLevel` 0 y `audioLevel` 200, los volcados antes y después son idénticos byte a byte en cada efecto tocado.
+  - [ ] La comparación del golden de T-59 sigue pasando para los efectos visuales.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado)
+- **Verificación:** placa · volcar antes de empezar los efectos afectados a `audioLevel` 0 y 200, aplicar el cambio y volver a volcar (UAT-12); `python.exe tools/golden_efectos.py --comparar`.
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** RF-12 y RI-1: R3 va antes de R2. Cuestionador #4: el `powf` por píxel no está escrito en los efectos sino dentro de `reactiveGain()`, que `scaleColorFloat` llama en cada píxel; no hay ninguna `cosf` y Lava Flow, Polar Ice y Trig Ribbon tienen 2 `sinf` por píxel cada uno (RN-14 contaba 4, 4 y 3 sin verificar). Esto reduce R2 a una tabla de seno (T-62, T-63).
+- **Ejecución:** —
+
+### T-61 · Medir la puerta de R2
+
+- **Requisitos:** RF-11, RNF-2
+- **Objetivo:** queda decidido con datos si R2 se hace.
+- **Archivos:** crear `docs/baseline/PUERTA-R2-<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] Con R3 aplicada, se mide tres veces `frameTimeAvgUs` (lectura a los 40 s tras `reset`) en Lava Flow, Polar Ice y Trig Ribbon con las escenas del baseline, y se anotan mediana y dispersión (máximo menos mínimo) de cada uno junto a las tres mediciones de T-06.
+  - [ ] La decisión es: R2 se hace si algún efecto supera `frameTimeAvgUs` = 8000 µs o si R3 mejora la mediana menos que la dispersión de las tres mediciones previas; si no, no se hace y se anota la medición.
+  - [ ] Si R2 no se hace, «Ejecución» dice que T-62 y T-63 deben pasar a `descartada` para que el Orquestador pida refasear.
+- **Pruebas:** no aplica: medición
+- **Verificación:** placa · compilación normal (no `DUX_DEBUG`), el procedimiento de T-06 sobre los tres efectos.
+- **Riesgo y autorización:** subir firmware (lo pregunta el arnés).
+- **Notas:** RI-24: con la línea base publicada (215 µs en Lava Flow) la primera condición es improbable y decide la segunda. DT-9.
+- **Ejecución:** —
+
+### T-62 · Crear las tablas de R2 en la librería
+
+- **Requisitos:** RF-11, RF-30
+- **Objetivo:** la librería ofrece una tabla de seno con aritmética entera dentro de la tolerancia de R2.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/PixelOps.h`, `firmware/lib/dux_logic/src/PixelOps.cpp` · no tocar `firmware/test/**`, los efectos
+- **Hecho cuando:**
+  - [ ] La tabla cubre el dominio de las llamadas a `sinf` por píxel de Lava Flow, Polar Ice y Trig Ribbon (si T-60 deja algún `powf` por píxel, también el suyo).
+  - [ ] El error máximo por canal, convertido a color, es ≤ 2 sobre 255 frente a la versión en coma flotante en un barrido exhaustivo del dominio.
+  - [ ] La ruta no usa funciones trascendentes en coma flotante.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** ninguno.
+- **Notas:** condicional a T-61 (DT-9). RN-14 contaba 4, 4 y 3 llamadas sin verificar; hoy son 2 `sinf` por píxel en Lava Flow, Polar Ice y Trig Ribbon, y no hay `cosf`; el dominio y los parámetros salen de leer los tres efectos.
+- **Ejecución:** —
+
+### T-63 · Sustituir las llamadas trigonométricas por tablas
+
+- **Requisitos:** RF-11, RNF-2
+- **Objetivo:** Lava Flow, Polar Ice y Trig Ribbon usan la tabla de seno de T-62 en lugar de `sinf` por píxel (y de `powf` si T-60 deja alguno).
+- **Archivos:** modificar `firmware/src/effects/visual-only/EffectLavaFlow.cpp`, `firmware/src/effects/visual-only/EffectPolarIce.cpp`, `firmware/src/effects/audio-reactive/EffectTrigRibbon.cpp` · no tocar los otros efectos
+- **Hecho cuando:**
+  - [ ] `Grep` de `sinf`, `cosf` y `powf` dentro del bucle por píxel de los tres efectos sin resultados (hoy `sinf` ×2 por píxel en cada uno).
+  - [ ] La diferencia por canal frente al volcado de T-60 es ≤ 2 sobre 255 (esto bloquea la entrega).
+  - [ ] Se mide `frameTimeAvgUs` tres veces tras R2 y se anotan mediana y dispersión (no bloquea, RNF-2).
+  - [ ] El golden de los tres efectos se vuelve a capturar con tolerancia ±2 y la nueva captura se anota para el CHANGELOG.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la tolerancia está probada en T-62)
+- **Verificación:** placa · `python.exe tools/golden_efectos.py --comparar` con tolerancia ±2 en los tres efectos y las tres mediciones.
+- **Riesgo y autorización:** cambia el cálculo (≤ 2 sobre 255); sube firmware (lo pregunta el arnés).
+- **Notas:** condicional a T-61 (DT-9). No se fija porcentaje de mejora: el ESP32 tiene FPU y la ganancia será menor que en C3 (RI-13).
+- **Ejecución:** —
+
+### T-64 · Omitir show() cuando el frame no cambia
+
+- **Requisitos:** RF-13, RF-8
+- **Objetivo:** una salida cuyo frame procesado no ha cambiado no se envía, salvo el refresco de 1000 ms.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp` · no tocar los backends ni los efectos
+- **Hecho cuando:**
+  - [ ] Cada salida guarda un detector de 32 bits (4 B de firma y 4 B de instante) calculado sobre los bytes procesados, no sobre cada LED.
+  - [ ] Un frame sin cambios no llama a `showOutput(i)`, salvo un refresco cada 1000 ms; tras `begin()` o reconfiguración se envía siempre.
+  - [ ] Con el efecto Fijo 10 s sin cambios, `showCount` solo sube por el refresco; al cambiar un parámetro que altere un byte, el siguiente frame se envía.
+  - [ ] Un falso «sin cambios» (probabilidad ≤ 2⁻³² por frame) se corrige en ≤ 1000 ms.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con `showCount`; el detector y la decisión de envío están probados en T-50)
+- **Verificación:** placa · efecto Fijo 10 s con `showCount` y cambio de un parámetro (UAT-13); degradado y efecto en pausa igual.
+- **Riesgo y autorización:** riesgo aceptado por el usuario (RI-7): una interferencia que corrompa la tira no se corrige hasta el siguiente refresco; sube firmware (lo pregunta el arnés).
+- **Notas:** RN-7 y DA-9 (4). Desde esta tarea RF-8 dice «exactamente uno cuando el frame cambió». Va después de R3 y de la puerta de R2 (orden de RI-1); el streaming también se beneficia.
+- **Ejecución:** —
+
+### T-65 · Revisar el streaming contra el criterio de RF-1
+
+- **Requisitos:** RF-1
+- **Objetivo:** consta por revisión de código qué caminos del streaming siguen pudiendo usar memoria liberada tras las entregas 1 y 3 (la carrera del driver se documenta, no se corrige) y queda medida la prueba de 30 s de DDP con reconfiguración.
+- **Archivos:** crear `docs/baseline/REVISION-STREAMING-<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] El archivo lista cada escritura del streaming (buffer lógico, bus, `frontBuffer_` y `stagingBuffer_`) y dice si queda protegida (T-19, T-20) o es la carrera del driver sin corregir (decisión del usuario del 2026-11-29), con el buffer lógico de T-47 incluido.
+  - [ ] Confirma que un frame de tamaño distinto a la configuración vigente se descarta (T-19, PA-2) y que no depende del mutex de CoreState.
+  - [ ] Se confirma por revisión que `ensureFrameBuffers` solo libera con `frameMutex_` (T-19) y que `dux-render` no lee `syncConfig_` (T-20).
+  - [ ] Se anota el resultado de la prueba de 30 s de DDP con una reconfiguración por segundo (reinicio sí o no y `heapMinFreeBytes`); no bloquea la entrega mientras la limitación esté documentada en T-22.
+- **Pruebas:** no aplica: revisión de código
+- **Verificación:** revisión de código · lectura de `SyncService.cpp` y de `LedDriver.cpp` con el resultado escrito en el archivo; la prueba de 30 s de DDP con una reconfiguración de `ledCount` por segundo (sin reinicio, `heapMinFreeBytes` ≤ 2048 B) la ejecuta el Probador en la verificación de fase con `tools/ddp_emisor.py` (UAT-1).
+- **Riesgo y autorización:** ninguno.
+- **Notas:** RF-1 (Cuestionador #10: «no es observable desde fuera»), DA-5 y RG-11. La carrera del driver no se corrige (decisión del usuario, 2026-11-29): la UAT-1 de F3 puede fallar y se anota como limitación conocida, no como defecto bloqueante (PQ-4).
+- **Ejecución:** —
+
+### T-66 · Medir el rendimiento de la entrega 3
+
+- **Requisitos:** RNF-1, RNF-3, RNF-4, RNF-5, RNF-6, RNF-8
+- **Objetivo:** el rendimiento, la memoria y la estabilidad de la entrega 3 en ESP32 DevKit están medidos y comparados con el baseline y la entrega 2.
+- **Archivos:** crear `docs/baseline/BASELINE_entrega3_<fecha>.md` · no tocar `firmware/**`
+- **Hecho cuando:**
+  - [ ] Compilan los cinco entornos y las escenas del baseline cumplen RNF-1 y RNF-4; RNF-5 con 10 min.
+  - [ ] Con la configuración máxima aceptada, `heapFreeBytes` ≥ 30000 y `heapLargestBlockBytes` ≥ el mayor buffer + 8192 (RNF-3), y T de la entrega 2 sigue valiendo (o se reajusta con constancia en el CHANGELOG).
+  - [ ] Los 50 ciclos de reconfiguración en 60 min cumplen RNF-8 y esta vez bloquean; si falla, se avisa al Orquestador para ampliar la regla de capacidad a `ensureFrameBuffers` (RG-4).
+  - [ ] Con DDP durante la medición, `fps` y `frameTimeMaxUs` siguen cumpliendo RNF-1 (RG-3).
+- **Pruebas:** no aplica: medición
+- **Verificación:** placa · procedimiento de T-06 y T-43 más `tools/ddp_emisor.py`.
+- **Riesgo y autorización:** subir firmware y enviar UDP a la placa (los pregunta el arnés).
+- **Notas:** RS-9 y RI-16. El tope de LEDs se vuelve a medir aquí (UAT-20, UAT-37).
+- **Ejecución:** —
+
+### T-67 · Preparar la liberación de la entrega 3
+
+- **Requisitos:** RF-5, RF-29, RNF-6
+- **Objetivo:** versión, CHANGELOG y documentación de la entrega 3 están al día y sincronizados.
+- **Archivos:** modificar `CHANGELOG.md`, `README.md`, `docs/wiki/API-v1.md`, `docs/wiki/Architecture.md`, `docs/wiki/Configuration-Schema.md`, y los sitios de `.agentes/version.json` mediante `tools/version.py` · no tocar `.agentes/**`
+- **Hecho cuando:**
+  - [ ] `python.exe tools/version.py --write` (autorizado por el usuario) y `--check` sin errores.
+  - [ ] El CHANGELOG anota gamma 2,2 (cambia el aspecto de los perfiles guardados), el tope de la ganancia reactiva en la tabla, el redondeo del brillo del streaming (hacia abajo → al más cercano), las estelas, el nuevo tope T si cambió, la tolerancia ±2 de R2 si se hizo y que C3 y S3 no están probados.
+  - [ ] `Architecture.md` describe el camino del píxel (buffer lógico → tabla de salida → backend) y `API-v1.md` la orden `debug/scene` solo con `DUX_DEBUG`.
+  - [ ] Compilan los cinco entornos.
+- **Pruebas:** no aplica: documentación y versión
+- **Verificación:** compilación · los cinco `pio run -e <entorno>`; `python.exe tools/version.py --check` sin errores.
+- **Riesgo y autorización:** `version.py --write` siempre pregunta; la etiqueta git la crea el usuario.
+- **Notas:** DT-1: si G6 se hace, F4 libera otra versión; si se corta, este es el cierre del desarrollo. El CHANGELOG anota también que `fftSize` queda reservado sin efecto y que la documentación ya no promete FFT (T-73, RF-37 y RF-38).
+- **Ejecución:** —
+
+### T-73 · Retirar de la documentación la promesa de FFT
+
+- **Requisitos:** RF-37, RF-38
+- **Objetivo:** ni la documentación ni la interfaz afirman que el firmware calcula una FFT o frecuencias reales, y `fftSize` figura como ajuste reservado sin efecto, con su validación intacta.
+- **Archivos:** modificar `README.md` (línea 91), `docs/wiki/Architecture.md` (líneas 28 y 56), `docs/wiki/Configuration-Schema.md` (línea 108), `data/ui/docs.html`, `data/ui/microphone-config.html`, `data/ui/api-config-microphone.html`, `data/ui/i18n/es.json`, `data/ui/i18n/en.json`, `firmware/src/api/ApiService.cpp` (solo el texto de la etiqueta «FFT Size» de la página incrustada y la `description` de `fftSize` en el OpenAPI) · no tocar `firmware/src/core/Config.cpp` ni `Config.h` (la validación no cambia), `firmware/src/services/**`
+- **Hecho cuando:**
+  - [ ] `Grep` sensible a mayúsculas de `\bFFT\b` y, insensible, de `espectro de frecuencias|frequency spectrum` en `README.md`, `docs/wiki/`, `data/ui/` y los textos de `ApiService.cpp` solo encuentra la etiqueta del campo `fftSize` indicada como reservada sin efecto; los identificadores (`fftSize`, `invalid_microphone_fft_size`, el enum del OpenAPI y las claves JSON de los ejemplos) se conservan. README:91 describe Audio Spectrum por nivel RMS, no por frecuencias; Architecture:28 describe nivel, beat y peak hold.
+  - [ ] La ayuda de la interfaz y la descripción de `fftSize` en el OpenAPI dicen que el ajuste no tiene efecto y se conserva por compatibilidad.
+  - [ ] En ESP32, `PATCH /api/v1/config/microphone {"microphone":{"fftSize":512}}` responde HTTP 200 y con 300 responde `invalid_microphone_fft_size`, como antes del cambio (UAT-39).
+  - [ ] Compilan los cinco entornos de RNF-6.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** manual · `Grep` de la búsqueda de UAT-38 sin afirmaciones de FFT; placa · el usuario sube el firmware y el sistema de archivos (`pio run -e esp32dev -t upload` y `-t uploadfs`) y lanza `PATCH /api/v1/config/microphone` con 512 y con 300 (UAT-39; el análisis la llama `/microphone`, la ruta real es `ApiService.cpp:985`); compilación · los cinco `pio run -e <entorno>`.
+- **Riesgo y autorización:** solo cambia textos y una descripción del OpenAPI (RF-38 prohíbe tocar la validación); sube firmware y sistema de archivos (lo pregunta el arnés). Las órdenes HTTP las lanza el usuario (DT-13).
+- **Notas:** RN-17 y opción A del usuario (2026-11-29): no se añade FFT; el audio sigue siendo RMS, beat y peak hold. Ocho archivos de texto más `ApiService.cpp`: son cambios de redacción independientes que se verifican juntos con una sola búsqueda; partirlos dejaría trozos sin verificación propia. Los números de línea son los de hoy; la búsqueda de los criterios manda. `firmware/config/POWER_CONFIG_GUIDE.md:329` y `VoltageOptimizer-README.md:201` hablan de «FFT-based consumption prediction» (otro asunto, no del micrófono): no se tocan.
+- **Ejecución:** —
+
+### T-68 · Crear la correspondencia de G6 en la librería
+
+- **Requisitos:** RF-22, RF-23, RF-24, RF-25, RF-30
+- **Objetivo:** una única correspondencia píxel físico → píxel lógico resuelve espejo, invertir y desplazar en el orden de RN-12.
+- **Archivos:** modificar `firmware/lib/dux_logic/src/OutputMath.h`, `firmware/lib/dux_logic/src/OutputMath.cpp` · no tocar `firmware/test/**`, `firmware/src/**`
+- **Hecho cuando:**
+  - [ ] `reverse` da el físico `ledCount − 1 − i`; `offset` N da `(i + N) mod ledCount`; `mirror` copia los primeros ⌊n/2⌋ píxeles sobre los últimos en orden inverso y, si n es impar, el central queda como lo pinta el efecto.
+  - [ ] Toda combinación de `reverse`, `mirror` y `offset` (0 ≤ N < `ledCount`) en tiras de 1, 2, 3 y 8 píxeles coincide con una tabla de referencia.
+  - [ ] Es la misma función para efectos y streaming y no usa memoria dinámica.
+- **Pruebas:** tdd
+- **Verificación:** unitaria · `pio test -e native` pasa (rojo y verde en `tools/tdd.py`); compilación · los cinco entornos.
+- **Riesgo y autorización:** ninguno.
+- **Notas:** RN-12 y SP-18. Esta fase es cortable (DT-1).
+- **Ejecución:** —
+
+### T-69 · Admitir las opciones por salida en la configuración
+
+- **Requisitos:** RF-26
+- **Objetivo:** `gpio.outputs[i]` admite `reverse`, `offset`, `brightness` y `mirror` por la API y los perfiles, con valores neutros si faltan.
+- **Archivos:** modificar `firmware/src/core/Config.h`, `firmware/src/core/Config.cpp`, `firmware/src/api/ApiService.cpp`, `firmware/src/services/ProfileService.cpp`, `tools/test-api.py` · no tocar el driver
+- **Hecho cuando:**
+  - [ ] Las cuatro claves se leen y escriben por la API y los perfiles y se persisten.
+  - [ ] Un perfil guardado antes del cambio, sin las cuatro claves, se aplica con `reverse` false, `offset` 0, `brightness` 255 y `mirror` false.
+  - [ ] Un valor fuera de rango (`offset` fuera de 0..`ledCount` − 1, `brightness` fuera de 0..255, un no booleano) responde HTTP 400 `invalid_<opción>_output_<i>` y los cuatro códigos figuran en el OpenAPI.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit)
+- **Verificación:** placa · `PATCH /gpio` con cada opción válida y no válida y aplicar un perfil antiguo (UAT-26); casos en `tools/test-api.py`.
+- **Riesgo y autorización:** añade campos a la configuración y a los perfiles (compatibles hacia atrás); sube firmware y habla con la placa (los pregunta el arnés).
+- **Notas:** RN-12 y RN-13. Claves y neutros fijados (SP-12).
+- **Ejecución:** —
+
+### T-70 · Aplicar la geometría de G6 al enviar
+
+- **Requisitos:** RF-22, RF-23, RF-25
+- **Objetivo:** `show()` aplica espejo, invertir y desplazar a cada salida antes de la tabla, igual para efectos y streaming.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp` · no tocar los backends ni los efectos
+- **Hecho cuando:**
+  - [ ] `show()` usa la correspondencia de T-68 en el orden espejo, invertir y desplazar antes de la tabla de salida (RN-3).
+  - [ ] Con `reverse`, el efecto recorre la tira al revés; con `offset` 10 el inicio se desplaza 10 píxeles con vuelta; con `mirror` las mitades son simétricas.
+  - [ ] No afecta a las salidas digitales y un frame de streaming recibe la misma geometría.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit, con el volcado; la correspondencia está probada en T-68)
+- **Verificación:** placa · Gradient Meteor con cada opción y volcado (UAT-22, UAT-23 y UAT-25).
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** RN-3 y RN-12; DA-9 (4).
+- **Ejecución:** —
+
+### T-71 · Aplicar el brillo propio de cada salida
+
+- **Requisitos:** RF-24
+- **Objetivo:** el brillo propio K de cada salida alimenta la tabla de salida en lugar del 255 fijo.
+- **Archivos:** modificar `firmware/src/drivers/LedDriver.cpp` · no tocar los backends
+- **Hecho cuando:**
+  - [ ] La tabla de cada salida usa K = `brightness` de la salida (255 neutro, 0 apaga la salida), también para salidas digitales y para el streaming.
+  - [ ] Con `brightness` = 128 en una salida y dos salidas con el mismo efecto, la salida 2 sale al valor de RN-3.
+- **Pruebas:** placa: paso escrito en «Verificación» (ESP32 DevKit; la fórmula con K está probada en T-50)
+- **Verificación:** placa · dos salidas con el mismo efecto y `brightness` 128 en una, volcado de ambas (UAT-24).
+- **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
+- **Notas:** RN-3 y RN-12 («no afectan a salidas digitales salvo `brightness`»). RF-10 dejó K = 255 fijo para poder cortar G6 sin tocar lo anterior.
+- **Ejecución:** —
+
+### T-72 · Preparar la liberación de G6
+
+- **Requisitos:** RF-26, RNF-6
+- **Objetivo:** versión, CHANGELOG y documentación de G6 están al día y sincronizados, y el rendimiento sigue dentro de RNF-1.
+- **Archivos:** modificar `CHANGELOG.md`, `README.md`, `docs/wiki/Configuration-Schema.md`, `docs/wiki/API-v1.md`, `docs/wiki/GPIO-Profiles.md`, y los sitios de `.agentes/version.json` mediante `tools/version.py` · no tocar `.agentes/**`
+- **Hecho cuando:**
+  - [ ] `python.exe tools/version.py --write` (autorizado por el usuario) y `--check` sin errores.
+  - [ ] La documentación describe las cuatro opciones, sus rangos, sus neutros y el orden de aplicación de RN-3 y RN-12.
+  - [ ] Con las escenas del baseline y una salida con las cuatro opciones activas, RNF-1 sigue cumpliéndose.
+  - [ ] Compilan los cinco entornos.
+- **Pruebas:** no aplica: documentación y versión
+- **Verificación:** compilación · los cinco `pio run -e <entorno>`; placa · una escena del baseline con las opciones activas; `python.exe tools/version.py --check`.
+- **Riesgo y autorización:** `version.py --write` siempre pregunta; sube firmware; la etiqueta git la crea el usuario.
+- **Notas:** DT-1.
+- **Ejecución:** —
+
+## Bitácora
+
+### 2026-11-29 · T-06 cerrada por el usuario
+
+- **Decisión del usuario:** acepta la referencia de 256 LEDs; T-06 pasa a «hecha», ya fuera del modo express.
+- **Siguiente:** decidir qué tareas se desbloquean; T-07 y T-12 dependen solo de T-06.
+
+### 2026-11-29 · T-06 medida y bloqueo del cierre
+
+- **Hecho:** el usuario midió las cinco escenas en el ESP32 DevKit; la referencia está en `docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md` y `polar_ice` y `trig_ribbon` en `docs/baseline/test-scenes.json`. Sin cambios en `firmware/**`.
+- **Decisión del usuario:** la referencia se guarda solo con 256 LEDs (GPIO 16).
+- **Resultado:** RNF-1 no se cumple en lava_flow, polar_ice, trig_ribbon ni audio_neon_eq (31 a 38 fps); los 128 fps de triple_chase no son comparables. RNF-4 se cumple.
+- **Bloqueo:** T-06 queda «por verificar». El modo express rechazó el paso a «hecha» («desde la tarea anterior no ha intervenido programador»); no se forzó.
+- **Hallazgos pendientes de decidir:** `renderTask` no descarta el atraso de `vTaskDelayUntil`; reinicio por vigilante de la tarea de control (15:49:30, causa sin confirmar) y espera de hora de hasta 10 s con vigilante de 5 s; `check_cabecera.py --git` falla en `pruebas/funcionales/efectos-y-gpio/run.py`.
+- **Siguiente:** cerrar T-06 (decide el usuario cómo) y decidir si se desbloquean las tareas que dependen de ella (T-07, T-12).
+
+## Cambios
+
+| Fecha | Cambio | Motivo |
+|---|---|---|
+| 2026-11-29 | Ronda 1 del Cuestionador (13 objeciones: 1 bloqueante, 9 importantes, 3 menores). #1 DT-3 provisional y PA-3 (decide el usuario). #2 tdd en T-25 (degradación), T-39 (registro) y T-50 (decisión de envío). #3 criterio de `flushToDriver` en T-48. #4 T-60 con Lava Flow, Polar Ice y `reactiveGain()`; R2 reducida a `sinf` (T-62, T-63). #5 T-46 con el reloj de seis efectos de audio. #6 PA-4 (bloquea T-27). #7 riesgo escrito en DT-1. #8 dependencias corregidas y PA-5 (`version.json`, bloquea T-22). #9 T-32 descartada, unida a T-33; T-30 sin capacidad del buffer. #10 DT-13. #11 y #12 fichas T-15, T-20, T-50 y verificación de F1. #13 recuperación en T-36. Ronda 2 (réplica) no ejecutada: pendiente. Estado: cuestionado. | Acta de la ronda 1 recogida en la entrega. |
+| 2026-11-29 | Respuestas del usuario: PA-2 descartar el frame de otro tamaño (manda RF-1; DA-5 por ajustar, T-18 y T-65 lo recogen); PA-3 práctica «Pruebas: placa» aplicada a ~38 tareas en lugar de «no aplica» (DT-3 reescrita); PA-4 `pin_conflict_…` sustituye a `duplicate_pin_outputs_…` (T-27); T-27 y T-65 pasan a `pendiente`. PA-1 y PA-5 (`.agentes/`) los edita el usuario: siguen bloqueando T-07 y T-22. G6 en F4 y RF-35 al inicio de F3 se mantienen. El usuario revisa antes de aprobar: sigue `cuestionado`. | Incorporar las respuestas del Orquestador. |
+| 2026-11-29 | Ampliación del análisis (opción A, sin FFT): RF-37 y RF-38 pasan a «Requisitos» y «Alcance» (38 RF); tarea nueva T-73 (F3, documentación, interfaz y descripción OpenAPI de `fftSize`, con UAT-38 y UAT-39); T-67 depende de T-73 y anota en el CHANGELOG el `fftSize` reservado; DT-14; F3 cita UAT-38 y 39. Notas desfasadas de DA-5 corregidas en PA-2 y T-18 (DA-5 (d) ya ajustado en la arquitectura). Las fichas con «Pruebas: placa» no se tocan: el usuario declara la práctica y actualiza `tools/check_tareas.py`. | Encargo del Orquestador. |
+| 2026-11-29 | Cierre del documento con tres decisiones del usuario: PQ-3 (T-19 y T-20 se quedan), PQ-4 (UAT-1 con DDP y reconfiguración es limitación conocida, no bloqueante; el Analista ya ajustó RF-1 y UAT-1) y DT-1 (acepta el riesgo de F2 y F3 con un solo cierre cada una). Según el Ingeniero de diseño, DA-5 (d) se mantiene sin mutex: el criterio del descarte del frame de otro tamaño y el comentario de aviso de RG-3 en `renderExternalFrame` pasan a T-19, T-65 lo revisa sin la condición del mutex. Corrige la fila anterior, que daba (d) por no implementado. PA-1, PA-3 y PA-5 cerradas (el usuario ya hizo los cambios en `.agentes/` y `tools/`); T-07 y T-22 pasan de `bloqueada` a `pendiente`. Estado: cuestionado. | Encargo del Orquestador. |
+| 2026-11-29 | Decisión del usuario: la carrera del driver en el streaming no se corrige, solo se documenta. T-18 `descartada` (DA-5 (a) y su dependiente (d), el descarte del frame de otro tamaño, que necesita el mutex). Se conservan T-19 (DA-5 (b), buffers del streaming) y T-20 (DA-5 (c), `syncConfig_`): cierran otras dos carreras y no dependen del mutex; T-19 pasa a depender de T-06. T-22 documenta la limitación (CHANGELOG y Architecture.md); T-65 pasa a listar qué queda protegido y a medir los 30 s de DDP sin bloquear; RF-1, DT-4, DT-12, PA-2, Resumen, Alcance y F1 ajustados. | Orden del Orquestador. |
+| 2026-11-29 | Ronda 2 del Cuestionador (12 de 13 resueltas, #7 con riesgo aceptado; 5 nuevas). #14 (criterio del descarte en T-18) queda sin objeto al descartarse T-18. #15 T-40 y T-27 dependen de T-25 (una sola regla de choque). #16 Grep de T-73 sobre prosa y ruta real `/api/v1/config/microphone` en T-73 y T-38. #17 T-48 conserva `flushToDriver`. #18 T-62, T-63, T-39, T-32, T-44 y DT-13 alineados. Ronda 3 no necesaria salvo que se rechace algo. | Acta de la ronda 2 en la entrega. |
+| 2026-11-28 | Primera versión (borrador): 5 fases, 72 tareas, a partir del análisis y la arquitectura aprobados y del encargo del Orquestador. | Fasear el análisis de efectos y GPIO. |

@@ -1,7 +1,7 @@
 ---
 name: "Java: registro y logging (SLF4J y Logback)"
 description: "Use when writing or configuring Java logging, SLF4J, Logback, log levels, file appenders, rolling policies, info, debug, or trace. Niveles correctos y trazabilidad en fichero con rotación diaria y tamaño máximo."
-applyTo: "**/*.{java,gradle,kts,xml,properties,yml,yaml}"
+applyTo: "**/*.java, **/logback*.xml, **/application*.{properties,yml,yaml}"
 ---
 
 # Registro y logging
