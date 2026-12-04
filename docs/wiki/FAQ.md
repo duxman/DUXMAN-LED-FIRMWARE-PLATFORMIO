@@ -10,7 +10,7 @@ Hasta 4 salidas independientes por perfil GPIO.
 Si, desde la UI o la API (`/api/v1/palettes/save`).
 
 **¿Como se actualiza el firmware?**
-Actualmente por USB/Serial con PlatformIO. OTA seguro con rollback esta en el roadmap.
+Por WiFi desde `/update` o con `POST /api/v1/system/update` (ver [OTA](./OTA)). La primera vez, al pasar a la tabla de particiones con OTA, hay que grabar por USB.
 
 **¿Que backend LED es preferente?**
 NeoPixelBus (DMA/I2S/RMT). FastLED esta disponible como alternativo en tiempo de compilacion.
