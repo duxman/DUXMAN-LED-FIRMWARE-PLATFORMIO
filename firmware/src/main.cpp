@@ -19,6 +19,7 @@
 #include "services/AudioService.h"
 #include "services/EffectPersistenceService.h"
 #include "services/LanguageManager.h"
+#include "services/OtaService.h"
 #include "services/PersistenceSchedulerService.h"
 #include "services/ProfileService.h"
 #include "services/StorageService.h"
@@ -82,17 +83,24 @@ void controlTask(void *parameter) {
     const unsigned long now = millis();
     syncService.tick(now, state);
 
+    gOtaService.handle(now);
+    // Durante una actualizacion OTA no se escribe en la flash (LittleFS puede estar
+    // desmontado) y el audio queda en pausa para liberar CPU.
+    const bool otaInProgress = OtaService::isUpdateInProgress();
+
     // Si el nodo está en modo cliente recibiendo datos de sincronización (LedFx o cluster),
     // se suspende el audio local para no reaccionar al micrófono ambiente ni alterar lo programado.
     // Solo y exclusivamente en modo cliente; en modo servidor o master el audio local permanece activo.
     const bool syncClientActive = syncService.isConnected();
-    audioService.setSuspended(syncClientActive);
+    audioService.setSuspended(syncClientActive || otaInProgress);
     audioService.handle(now);
 
-    profileService.processPendingPersistence();
-    userPaletteService.processPendingPersistence();
-    persistenceSchedulerService.processPending();
-    effectPersistenceService.handle(now);
+    if (!otaInProgress) {
+      profileService.processPendingPersistence();
+      userPaletteService.processPendingPersistence();
+      persistenceSchedulerService.processPending();
+      effectPersistenceService.handle(now);
+    }
     const unsigned long heartbeatIntervalMs = debugConfig.heartbeatMs;
     if (heartbeatIntervalMs > 0 && now - lastHeartbeatAtMs >= heartbeatIntervalMs) {
       lastHeartbeatAtMs = now;
@@ -116,9 +124,21 @@ void controlTask(void *parameter) {
 void renderTask(void *parameter) {
   (void)parameter;
   TickType_t lastWake = xTaskGetTickCount();
+  bool otaBlanked = false;
 
   while (true) {
     watchdogService.feed();  // Reset watchdog timer
+    if (OtaService::isUpdateInProgress()) {
+      // OTA en curso: apagar las tiras una vez y no renderizar hasta el reinicio.
+      if (!otaBlanked) {
+        ledDriver.clear();
+        ledDriver.show();
+        otaBlanked = true;
+      }
+      vTaskDelayUntil(&lastWake, kRenderIntervalTicks);
+      continue;
+    }
+    otaBlanked = false;
     gRenderMetrics.frameBegin();
     const CoreState stateSnapshot = state.snapshot();
     const bool isExternalStreamingClient = syncService.shouldRenderExternal();
@@ -156,6 +176,7 @@ void setup() {
   syncService.begin();
   effectManager.begin();
   apiService.begin();
+  gOtaService.begin();
 
   Serial.println("[boot] DUXMAN-LED-NEXT started");
   Serial.print("[boot] profile=");
@@ -236,6 +257,11 @@ void loop() {
   audioService.setSuspended(syncClientActive);
   audioService.handle(now);
 
+  gOtaService.handle(now);
+  if (OtaService::isUpdateInProgress()) {
+    delay(16);
+    return;
+  }
   effectPersistenceService.handle(now);
   const CoreState stateSnapshot = state.snapshot();
   const bool isExternalStreamingClient = syncService.shouldRenderExternal();

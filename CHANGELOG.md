@@ -6,6 +6,14 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- Actualización OTA por WiFi del firmware y de la web (LittleFS): página `/update` embebida en el firmware, `GET /api/v1/system/update` (estado y particiones) y `POST /api/v1/system/update?target=firmware|filesystem` (multipart). Durante la escritura se pausan el render, el audio y las escrituras en flash. Al actualizar la web se conservan `config.json`, perfiles, paletas y estado. Guía en `docs/wiki/OTA.md`.
+- Validación de la imagen nueva a los 60 s de funcionamiento (rollback automático si el bootloader lo tiene activo; se indica en `rollbackSupported`).
+- Las releases incluyen `littlefs.bin` de cada placa.
+
+### Changed
+- Tabla de particiones `partitions_ota_4mb.csv` (2 × 1,625 MB de firmware + 640 KB de LittleFS + coredump) en lugar de `huge_app.csv`. **Requiere una grabación por USB (firmware y filesystem) que borra la configuración guardada**: ver la migración en `docs/wiki/OTA.md`.
+
 ## [1.0.0-beta1] - 2026-11-08
 
 ### Added
