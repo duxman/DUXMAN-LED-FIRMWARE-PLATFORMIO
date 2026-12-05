@@ -176,7 +176,7 @@ Base HTTP: `http://<ip-dispositivo>/api/v1`
 |---|:---:|---|---|
 | **Estado** | `GET / PATCH` | `/state` | Consulta y cambio de brillo, colores, efectos y velocidad. |
 | **Depuración** | `POST / GET` | `/marcalog`, `/debug/log` | Inyecta marcas de log directas a la consola serie del ESP32. |
-| **Sistema** | `GET / POST` | `/diag`, `/hardware`, `/metrics`, `/release`, `/system/restart` | Diagnósticos de memoria heap, FPS en Core 1, reinicio y hardware. |
+| **Sistema** | `GET / POST` | `/diag`, `/hardware`, `/metrics`, `/release`, `/system/restart`, `/system/update` | Diagnósticos de memoria heap, FPS en Core 1, reinicio, hardware y actualización OTA (ver [docs/wiki/OTA.md](docs/wiki/OTA.md)). |
 | **Configuración** | `GET / PATCH` | `/config/{network,gpio,microphone,general,debug}`, `/config/all` | Configuración modular o exportación/importación completa en JSON. |
 | **Sincronización**| `GET / PATCH` | `/sync/state`, `/sync/config`, `/sync/mode`, `/sync/connected` | Control de receptor LedFx (DDP/E1.31) y clusters sincronizados. |
 | **Perfiles** | `GET / POST` | `/profiles`, `/profiles/{save,apply,default,delete,clone}` | Gestión de configuraciones de hardware en caliente sin reinicio. |

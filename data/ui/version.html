@@ -1,7 +1,7 @@
 ﻿
 <!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>DUXMAN - Version</title>
   __CSS__
-</head><body><div class='gen-page-outer'>__NAV__<main><div class='hero'><svg viewBox="0 0 130 82" xmlns="http://www.w3.org/2000/svg" style="width:300px;max-width:80%;display:block;margin:0 auto 12px;"><defs><linearGradient id="dlg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00CFFF"/><stop offset="33%" stop-color="#94FF00"/><stop offset="66%" stop-color="#FFD600"/><stop offset="100%" stop-color="#FF2E2E"/></linearGradient></defs><text x="50%" y="28" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="18" fill="url(#dlg)">duxman-led</text><text x="50%" y="53" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="22" fill="url(#dlg)">next &#xBB;</text><text id="svgVersion" x="50%" y="70" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#0fd0e0" letter-spacing="0.5">...</text></svg><p class='tagline' id='fwBranch'>Cargando...</p></div><p class='section-title'>Firmware</p><div class='grid' id='gridRelease'><div class='loader'>Cargando datos de firmware...</div></div><p class='section-title'>Hardware</p><div class='grid' id='gridHardware'><div class='loader'>Cargando datos de hardware...</div></div><p class='section-title'>Sistema</p><div class='grid' id='gridSystem'><div class='loader'>Cargando sistema...</div></div><p class='section-title'>Dispositivo</p><div class='grid'><div class='card'><h2>Acerca de</h2><p style='color:var(--muted);font-size:13px;margin-bottom:12px'>Acciones de mantenimiento del dispositivo.</p><div class='actions'><button class='alt' onclick='restartBoard()'>&#9211; Reiniciar placa</button></div><p id='restartMsg' style='font-size:12px;color:var(--muted);margin-top:8px;display:none'></p></div></div></main><script>
+</head><body><div class='gen-page-outer'>__NAV__<main><div class='hero'><svg viewBox="0 0 130 82" xmlns="http://www.w3.org/2000/svg" style="width:300px;max-width:80%;display:block;margin:0 auto 12px;"><defs><linearGradient id="dlg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00CFFF"/><stop offset="33%" stop-color="#94FF00"/><stop offset="66%" stop-color="#FFD600"/><stop offset="100%" stop-color="#FF2E2E"/></linearGradient></defs><text x="50%" y="28" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="18" fill="url(#dlg)">duxman-led</text><text x="50%" y="53" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="22" fill="url(#dlg)">next &#xBB;</text><text id="svgVersion" x="50%" y="70" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#0fd0e0" letter-spacing="0.5">...</text></svg><p class='tagline' id='fwBranch'>Cargando...</p></div><p class='section-title'>Firmware</p><div class='grid' id='gridRelease'><div class='loader'>Cargando datos de firmware...</div></div><p class='section-title'>Hardware</p><div class='grid' id='gridHardware'><div class='loader'>Cargando datos de hardware...</div></div><p class='section-title'>Sistema</p><div class='grid' id='gridSystem'><div class='loader'>Cargando sistema...</div></div><p class='section-title'>Dispositivo</p><div class='grid'><div class='card'><h2>Acerca de</h2><p style='color:var(--muted);font-size:13px;margin-bottom:12px'>Acciones de mantenimiento del dispositivo.</p><div class='actions'><button class='alt' onclick='restartBoard()'>&#9211; Reiniciar placa</button> <button class='alt' onclick="location.href='/update'">&#11014; Actualizar firmware (OTA)</button></div><div id='otaInfo' style='margin-top:10px'></div><p id='restartMsg' style='font-size:12px;color:var(--muted);margin-top:8px;display:none'></p></div></div></main><script>
   function row(lbl, val, cls) {
     return '<div class="row"><span class="lbl">' + lbl + '</span><span class="val' + (cls ? ' ' + cls : '') + '">' + val + '</span></div>';
   }
@@ -89,6 +89,23 @@
     }
   }
   load();
+  async function loadOta() {
+    const box = document.getElementById('otaInfo');
+    try {
+      const res = await fetch('/api/v1/system/update');
+      const u = (await res.json()).update || {};
+      const run = u.runningPartition || {}, nxt = u.nextPartition || {};
+      box.innerHTML =
+        row('Particion activa', run.label || '?', 'accent') +
+        row('Hueco para OTA', nxt.label ? nxt.label + ' (' + Math.round((nxt.sizeBytes || 0) / 1024) + ' KB)' : 'Sin OTA (tabla sin huecos)') +
+        boolRow('Rollback automatico', u.rollbackSupported) +
+        (u.pendingVerify ? row('Imagen nueva', 'Pendiente de validar', 'warn') : '') +
+        (u.lastError ? row('Ultimo error OTA', u.lastError, 'warn') : '');
+    } catch (_) {
+      box.textContent = '';
+    }
+  }
+  loadOta();
   async function restartBoard() {
     if (!window.confirm('Se reiniciara la placa inmediatamente. Continuar?')) return;
     const msg = document.getElementById('restartMsg');

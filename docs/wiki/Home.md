@@ -11,6 +11,7 @@ Bienvenido a la documentacion tecnica del firmware ESP32 DUXMAN-LED (v0.6.3-alph
 - [Roadmap y evolucion](./Roadmap)
 - [Perfiles GPIO](./GPIO-Profiles)
 - [Paletas de color](./Palettes)
+- [Actualizacion OTA](./OTA)
 - [Preguntas frecuentes](./FAQ)
 
 ## Repositorios

@@ -323,3 +323,20 @@ Decide: el usuario.
   - RI-25 del análisis, aceptado: el código propio de C3 y S3, el backend FastLED y la selección del digital pueden dejar de compilar sin que se detecte.
   - RI-14 se mantiene: el CHANGELOG dirá que C3 y S3 no están probados en placa ni compilados.
   - El `push` a `main` y los pull request también ejecutan el workflow. La tarea de la CI conviene que vaya antes del primer commit de `platformio.ini` o junto a él.
+
+---
+
+## 2026-12-04 · Actualización OTA por web y API con tabla de particiones 2 × 1,625 MB + 640 KB
+
+- **Decisión:** se añade la actualización OTA del firmware y del filesystem (LittleFS) por HTTP: página `/update` embebida en el firmware y `GET`/`POST /api/v1/system/update` (multipart, `?target=firmware|filesystem`). La tabla de particiones pasa de `huge_app.csv` a `partitions_ota_4mb.csv`: `app0` y `app1` de 1,625 MB, LittleFS (`spiffs`) de 640 KB y `coredump` de 64 KB. La imagen nueva se valida a los 60 s de funcionamiento (`verifyRollbackLater()` devuelve `true`).
+- **Motivo:** decisión del usuario (2026-12-04), que elige por este orden: vía web y API, reparto 2 × 1,625 MB + 640 KB, actualizar también la web, y entrega por rama y pull request.
+- **Impacto:** nuevo `OtaService` (bandera global que pausa render, audio y persistencia), rutas nuevas en `ApiService`, cambios en `main.cpp`, `data/ui/version.html` y el workflow de release (añade `littlefs.bin`). Al actualizar el filesystem se conservan en RAM y se reponen `config.json`, `state.json`, `profiles.json`, `startup-profile.json`, `effects-persistence.json` y `user-palettes.json` (hasta 48 KB).
+- **Alternativas descartadas:** PlatformIO por red (ArduinoOTA/espota) y descarga desde GitHub Releases (el usuario elige solo web y API); reparto 2 × 1,5 MB + 896 KB (menos margen: ~13 % en el C3); mantener `huge_app` (sin OTA); solo firmware (la web seguiría por USB).
+- **Documentación afectada:** `docs/wiki/OTA.md` (nueva), `docs/wiki/API-v1.md`, `docs/wiki/Home.md`, `docs/wiki/Roadmap.md`, `docs/wiki/FAQ.md`, `README.md`, `CHANGELOG.md` ([Unreleased]).
+- **Sin verificar:** no se ha compilado (el entorno donde se escribió no tiene acceso al registro de PlatformIO) ni probado en placa. Tampoco se ha comprobado si el bootloader de arduino-esp32 2.0.17 trae el rollback activo: `rollbackSupported` lo dirá en ejecución.
+- **Riesgos y seguimiento:**
+  - La migración desde `huge_app` exige una grabación por USB que borra LittleFS (configuración, perfiles, paletas): pasos en `docs/wiki/OTA.md`.
+  - El firmware ocupa el 77–84 % del hueco de 1,625 MB; vigilar el tamaño en cada release.
+  - La API no tiene autenticación (decisión del 2026-11-24): cualquiera en la red puede subir firmware.
+  - Si el bootloader no tiene rollback, un firmware que arranque y se cuelgue se recupera por USB.
+  - No se ha subido versión en `platformio.ini`: la numeración queda para el plan de entregas de efectos y GPIO.
