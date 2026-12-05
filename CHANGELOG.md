@@ -7,13 +7,13 @@ The format is based on Keep a Changelog.
 ## [Unreleased]
 
 ### Added
-- `native` PlatformIO environment (`pio test -e native`) to run unit tests on the host without a board, with Unity and the same `-std=gnu++11` as the board; it does not inherit the board framework or `lib_deps` (DA-12, T-07). The installed versions are those resolved by PlatformIO (today `native` 1.2.1 and Unity 2.6.1).
-- Local library `firmware/lib/dux_logic/` (`lib_dir = firmware/lib`) for hardware-free logic. `PixelOps.h` holds the pixel operations (add, clear, fade, blur, reactive gain and colour scaling), extracted from `EffectCanvas1D` and `EffectEngine` without behaviour changes and pinned by characterisation tests in `firmware/test/test_pixel_ops/` (DA-2, T-08).
-- `docs/baseline/MEDIDAS-CORE-FULL-F0.md` (live measurements of the former F0 audit) and the ESP32 DevKit baseline `docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md`.
+- Actualización OTA por WiFi del firmware y de la web (LittleFS): página `/update` embebida en el firmware, `GET /api/v1/system/update` (estado y particiones) y `POST /api/v1/system/update?target=firmware|filesystem` (multipart). Durante la escritura se pausan el render, el audio y las escrituras en flash. Al actualizar la web se conservan `config.json`, perfiles, paletas y estado. Guía en `docs/wiki/OTA.md`.
+- Validación de la imagen nueva a los 60 s de funcionamiento (rollback automático si el bootloader lo tiene activo; se indica en `rollbackSupported`).
+- Las releases incluyen `littlefs.bin` de cada placa.
 
 ### Changed
-- Only `esp32dev` is built for now: `esp32c3supermini`, `esp32s3` and their variants are temporarily disabled (commented out) in `platformio.ini`. The CI build matrix is reduced to `esp32dev`, so **releases no longer publish ESP32-C3 or ESP32-S3 binaries**; those targets are neither compiled nor tested on hardware until they are re-enabled (RNF-6, PQ-6, T-74).
-- `docs/RELEASE_CHECKLIST.md` follows the `tools/version.py` versioning standard (T-05).
+- Tabla de particiones `partitions_ota_4mb.csv` (2 × 1,625 MB de firmware + 640 KB de LittleFS + coredump) en lugar de `huge_app.csv`. **Requiere una grabación por USB (firmware y filesystem) que borra la configuración guardada**: ver la migración en `docs/wiki/OTA.md`.
+
 - Outdated documentation fixed: wiki page versions, broken links and "known discrepancy" notes (T-04).
 
 ### Removed

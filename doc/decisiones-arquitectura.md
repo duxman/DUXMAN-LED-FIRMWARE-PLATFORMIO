@@ -326,20 +326,20 @@ Decide: el usuario.
 
 ---
 
-## 2026-12-01 · Implementación de F0 de efectos y GPIO (T-01 a T-08 y T-74) y verificación de cierre
+## 2026-12-04 · Actualización OTA por web y API con tabla de particiones 2 × 1,625 MB + 640 KB
 
-- **Decisión:** F0 queda implementada como la decidieron DA-2, DA-12 y PQ-6:
-  - **T-07 (DA-12):** `[platformio] lib_dir = firmware/lib` y `[env:native]` con `platform = native`, `test_framework = unity`, `build_flags = -std=gnu++11` (el de la placa) y `framework`/`lib_deps` vacíos para anular lo heredado de `[env]`. Se eligió sobrescribir en el propio entorno y **no** mover `[env]` a `[esp32_common]`: bastó, y la configuración resuelta de `env:esp32dev` salió idéntica (diff vacío de `pio project config --json-output`). Librería `firmware/lib/dux_logic/` con `library.json` y `dux_logic.h`.
-  - **T-08 (DA-2):** `firmware/lib/dux_logic/src/PixelOps.h/.cpp` (namespace `duxlogic`: `addPixel`, `clear`, `fadeToBlackBy`, `blur`, `reactiveGain`, `scaleColor`, `scaleColorFloat`), copia del comportamiento de hoy con sus errores (200 + 100 = 44, blur asimétrico, límites `min(minGain,0.20)`/`max(maxGain,2.40)`), fijado por las pruebas de caracterización de `firmware/test/test_pixel_ops/`. `EffectCanvas1D.cpp` y `EffectEngine.cpp` delegan en ella; `EffectEngine.h` no cambió. Se corregirá en T-09, T-10 y T-11.
-  - **T-74 (PQ-6):** la matriz del job `build` de `.github/workflows/firmware-build-release.yml` queda en `esp32dev`, con comentario de reposición de C3 y S3. Los releases dejan de publicar binarios de C3 y S3.
-  - **T-01 a T-05:** documentación histórica fusionada en esta memoria y en `docs/baseline/MEDIDAS-CORE-FULL-F0.md`, los tres documentos originales borrados, documentación obsoleta corregida y `docs/RELEASE_CHECKLIST.md` al estándar de `tools/version.py`. **T-06:** baseline de ESP32 DevKit en `docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md`.
-  - **Cierre (objeción #4 del acta):** CHANGELOG `[Unreleased]` con el entorno `native`, `dux_logic`, los releases sin C3 ni S3 y los documentos movidos; nota «temporalmente desactivados» en `README.md` y `docs/wiki/Home.md`, cuyas órdenes de compilación quedan en `esp32dev` y `pio test -e native`; comentario de `dux_logic.h` corregido (expone `PixelOps.h`; versión 0.1.1).
-- **Motivo:** probar la lógica de píxel sin placa antes de corregirla (DA-2), sin cambiar la configuración de la placa (DA-12), y que la CI no pida entornos comentados (PQ-6).
-- **Impacto:** `pio test -e native` pasa 42 casos (39 de `test_pixel_ops`); `pio run -e esp32dev` compila con 0 errores (RAM 18,3 %, flash 43,8 %). Sin cambio de comportamiento del firmware.
-- **Desviación sobre DA-12 (objeción #2, abierta):** DA-12 fija `native` 1.2.1 y Unity 2.7.0. `platformio.ini` dice `platform = native` sin versión y no fija Unity; PlatformIO instaló `native` 1.2.1 y **Unity 2.6.1**. Esta entrada no sustituye a DA-12: deja escrita la diferencia hasta que el usuario elija entre registrarla como decisión (A) o fijar las versiones en `[env:native]` y repetir las pruebas de T-07 y T-08 (B).
-- **Alternativa descartada:** mover `[env]` a `[esp32_common]` con `extends` (más cambio en `platformio.ini`, innecesario porque la sobrescritura bastó); corregir el comportamiento durante la extracción (contradice DA-2: primero caracterizar, después corregir); que `dux_logic.h` incluya `PixelOps.h` (no pedido; cada grupo se incluye por su cabecera).
-- **Documentación afectada:** `CHANGELOG.md` (`[Unreleased]`), `README.md` (hardware soportado e inicio rápido), `docs/wiki/Home.md` (inicio rápido), `firmware/lib/dux_logic/src/dux_logic.h`, documento de tareas (campos «Ejecución»).
-- **Acta del Cuestionador · 2026-12-01 · Verificación de cierre de F0 (T-01 a T-08 y T-74)** (copia de `.agentes/registro/actas/2026-12-01-101847-cuestionador-tecnico.md`):
+- **Decisión:** se añade la actualización OTA del firmware y del filesystem (LittleFS) por HTTP: página `/update` embebida en el firmware y `GET`/`POST /api/v1/system/update` (multipart, `?target=firmware|filesystem`). La tabla de particiones pasa de `huge_app.csv` a `partitions_ota_4mb.csv`: `app0` y `app1` de 1,625 MB, LittleFS (`spiffs`) de 640 KB y `coredump` de 64 KB. La imagen nueva se valida a los 60 s de funcionamiento (`verifyRollbackLater()` devuelve `true`).
+- **Motivo:** decisión del usuario (2026-12-04), que elige por este orden: vía web y API, reparto 2 × 1,625 MB + 640 KB, actualizar también la web, y entrega por rama y pull request.
+- **Impacto:** nuevo `OtaService` (bandera global que pausa render, audio y persistencia), rutas nuevas en `ApiService`, cambios en `main.cpp`, `data/ui/version.html` y el workflow de release (añade `littlefs.bin`). Al actualizar el filesystem se conservan en RAM y se reponen `config.json`, `state.json`, `profiles.json`, `startup-profile.json`, `effects-persistence.json` y `user-palettes.json` (hasta 48 KB).
+- **Alternativas descartadas:** PlatformIO por red (ArduinoOTA/espota) y descarga desde GitHub Releases (el usuario elige solo web y API); reparto 2 × 1,5 MB + 896 KB (menos margen: ~13 % en el C3); mantener `huge_app` (sin OTA); solo firmware (la web seguiría por USB).
+- **Documentación afectada:** `docs/wiki/OTA.md` (nueva), `docs/wiki/API-v1.md`, `docs/wiki/Home.md`, `docs/wiki/Roadmap.md`, `docs/wiki/FAQ.md`, `README.md`, `CHANGELOG.md` ([Unreleased]).
+- **Sin verificar:** no se ha compilado (el entorno donde se escribió no tiene acceso al registro de PlatformIO) ni probado en placa. Tampoco se ha comprobado si el bootloader de arduino-esp32 2.0.17 trae el rollback activo: `rollbackSupported` lo dirá en ejecución.
+- **Riesgos y seguimiento:**
+  - La migración desde `huge_app` exige una grabación por USB que borra LittleFS (configuración, perfiles, paletas): pasos en `docs/wiki/OTA.md`.
+  - El firmware ocupa el 77–84 % del hueco de 1,625 MB; vigilar el tamaño en cada release.
+  - La API no tiene autenticación (decisión del 2026-11-24): cualquiera en la red puede subir firmware.
+  - Si el bootloader no tiene rollback, un firmware que arranque y se cuelgue se recupera por USB.
+  - No se ha subido versión en `platformio.ini`: la numeración queda para el plan de entregas de efectos y GPIO.
   - Decisión cuestionada: lo implementado en F0 es lo decidido, en especial T-07 (entorno native y dux_logic, DA-2 y DA-12) y T-74 (matriz de la CI en esp32dev, PQ-6 y DT-16).
   - Problema que resuelve: probar la lógica de píxel sin placa antes de corregirla, y que la CI no pida entornos comentados.
   - Mejor argumento a favor: extracción sin cambio de comportamiento fijada por pruebas antes de corregir, entorno de host separado de la placa y cambio de CI limitado a la matriz.

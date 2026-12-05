@@ -15,6 +15,7 @@
 #include "core/BuildProfile.h"
 #include "core/PaletteRegistry.h"
 #include "services/LanguageManager.h"
+#include "services/OtaService.h"
 #include "services/UserPaletteService.h"
 
 #include "effects/EffectRegistry.h"
@@ -137,6 +138,39 @@ String errorResponse(const char *code) {
   response += "\"}";
   return response;
 }
+
+// Pagina de actualizacion embebida en el firmware: funciona aunque LittleFS este vacio
+// o se haya corrompido (por ejemplo tras una actualizacion de filesystem fallida).
+const char kOtaUpdatePageHtml[] PROGMEM = R"HTML(<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DUXMAN LED - Actualizar</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;max-width:560px;margin:24px auto;padding:0 16px}
+h1{font-size:20px}label{display:block;margin:14px 0 6px}select,input,button{font-size:15px}
+button{margin-top:16px;padding:10px 18px;border:0;border-radius:8px;background:#0fd0e0;color:#000;font-weight:600}
+button:disabled{opacity:.5}progress{width:100%;height:18px;margin-top:14px}#msg{margin-top:12px;white-space:pre-wrap}
+.muted{color:#8b949e;font-size:13px}</style></head><body>
+<h1>Actualizar DUXMAN LED</h1>
+<p class="muted" id="info">Cargando estado...</p>
+<label for="target">Que quieres actualizar</label>
+<select id="target"><option value="firmware">Firmware (firmware.bin)</option><option value="filesystem">Web y ficheros (littlefs.bin)</option></select>
+<label for="file">Fichero .bin</label><input type="file" id="file" accept=".bin">
+<button id="go">Subir y actualizar</button>
+<progress id="bar" max="100" value="0" hidden></progress><div id="msg"></div>
+<p class="muted">Actualiza primero el firmware y despues la web. La placa se reinicia sola al terminar.</p>
+<script>
+const $=id=>document.getElementById(id);
+fetch('/api/v1/system/update').then(r=>r.json()).then(j=>{const u=j.update||{};const run=u.runningPartition||{};const nxt=u.nextPartition||{};
+$('info').textContent='Particion activa: '+(run.label||'?')+' | siguiente: '+(nxt.label||'?')+' ('+Math.round((nxt.sizeBytes||0)/1024)+' KB) | rollback: '+(u.rollbackSupported?'si':'no')+(u.pendingVerify?' | imagen pendiente de validar':'');}).catch(()=>{$('info').textContent='No se pudo leer el estado.';});
+$('go').onclick=()=>{const f=$('file').files[0];if(!f){$('msg').textContent='Elige un fichero .bin';return;}
+const t=$('target').value;if(!confirm('Se va a actualizar '+(t==='firmware'?'el firmware':'la web')+' con '+f.name+'. Continuar?'))return;
+const fd=new FormData();fd.append('file',f,f.name);const x=new XMLHttpRequest();$('go').disabled=true;$('bar').hidden=false;$('msg').textContent='Subiendo...';
+x.upload.onprogress=e=>{if(e.lengthComputable)$('bar').value=Math.round(e.loaded*100/e.total);};
+x.onload=()=>{let j={};try{j=JSON.parse(x.responseText);}catch(_){}
+if(x.status===200&&j.ok){$('msg').textContent='Actualizacion correcta. La placa se reinicia; recarga en unos segundos.';setTimeout(()=>location.href='/version',15000);}
+else{$('go').disabled=false;$('msg').textContent='Error: '+(j.error||x.status)+(j.detail?' ('+j.detail+')':'');}};
+x.onerror=()=>{$('go').disabled=false;$('msg').textContent='Error de red durante la subida.';};
+x.open('POST','/api/v1/system/update?target='+t);x.send(fd);};
+</script></body></html>)HTML";
 
 String buildGeneralPayloadFromRoot(const JsonObjectConst &root) {
   JsonDocument payloadDoc;
@@ -349,6 +383,7 @@ void ApiService::begin() {
   Serial.println("[api] ready: GET /api/v1/sync/state | GET /api/v1/sync/connected | PATCH /api/v1/sync/config {json} | POST /api/v1/sync/mode {json}");
   Serial.println("[api] ready: GET /api/v1/config/all | POST /api/v1/config/all {json}");
   Serial.println("[api] ready: GET /api/v1/effects | POST /api/v1/effects/startup/save | POST /api/v1/effects/sequence/add|delete");
+  Serial.println("[api] ready: GET /api/v1/system/update | POST /api/v1/system/update?target=firmware|filesystem (multipart) | GET /update");
   Serial.println("[api] ready: GET /api/v1/palettes | POST /api/v1/palettes/apply {json} | POST /api/v1/palettes/save {json} | POST /api/v1/palettes/delete {json}");
   Serial.println("[api] ready: POST /api/v1/system/restart");
   Serial.println("[api] ready: POST /api/v1/debug/log | POST /api/v1/marcalog {json|text}");
@@ -637,6 +672,16 @@ void ApiService::processCommand(const String &command) {
     response += state_.toJson();
     response += "}";
     Serial.println(response);
+    return;
+  }
+
+  if (command == "GET /api/v1/system/update") {
+    JsonDocument doc;
+    doc["ok"] = true;
+    gOtaService.fillStatusJson(doc["update"].to<JsonObject>());
+    String out;
+    serializeJson(doc, out);
+    Serial.println(out);
     return;
   }
 
@@ -1197,6 +1242,19 @@ void ApiService::setupHttpRoutes() {
 
   httpServer_.on("/api/v1/system/restart", HTTP_ANY, [this]() {
     handleHttpRestartRoute();
+  });
+
+  // OTA: estado y subida (multipart, campo "file"; ?target=firmware|filesystem).
+  httpServer_.on("/api/v1/system/update", HTTP_GET, [this]() {
+    handleHttpUpdateStatusRoute();
+  });
+  httpServer_.on(
+      "/api/v1/system/update", HTTP_POST,
+      [this]() { handleHttpUpdateUploadDone(); },
+      [this]() { handleHttpUpdateUploadChunk(); });
+
+  httpServer_.on("/update", HTTP_GET, [this]() {
+    httpServer_.send_P(200, "text/html", kOtaUpdatePageHtml);
   });
 
   httpServer_.on("/api/v1/debug/log", HTTP_ANY, [this]() {
@@ -1930,6 +1988,113 @@ void ApiService::handleHttpRestartRoute() {
 
   httpServer_.send(200, "application/json", "{\"ok\":true,\"restart\":true}");
   delay(150);
+  ESP.restart();
+}
+
+namespace {
+String buildOtaResponseJson(bool ok, const String &errorCode) {
+  JsonDocument doc;
+  doc["ok"] = ok;
+  if (!ok) {
+    doc["error"] = errorCode;
+    if (!gOtaService.lastErrorDetail().isEmpty()) {
+      doc["detail"] = gOtaService.lastErrorDetail();
+    }
+  } else if (gOtaService.phase() == OtaPhase::Success) {
+    doc["restart"] = true;
+  }
+  gOtaService.fillStatusJson(doc["update"].to<JsonObject>());
+  String out;
+  serializeJson(doc, out);
+  return out;
+}
+
+int otaErrorHttpStatus(const String &code) {
+  if (code == "update_in_progress" || code == "pending_verify" || code == "no_update_partition") {
+    return 409;
+  }
+  if (code == "invalid_target" || code == "invalid_firmware_image" || code == "image_too_large" ||
+      code == "empty_file" || code == "no_file") {
+    return 400;
+  }
+  return 500;
+}
+} // namespace
+
+void ApiService::handleHttpUpdateStatusRoute() {
+  httpServer_.send(200, "application/json", buildOtaResponseJson(true, String()));
+}
+
+void ApiService::handleHttpUpdateUploadChunk() {
+  HTTPUpload &upload = httpServer_.upload();
+
+  switch (upload.status) {
+    case UPLOAD_FILE_START: {
+      otaUploadStarted_ = true;
+      otaUploadError_ = "";
+      OtaTarget target = OtaTarget::Firmware;
+      if (!OtaService::parseTarget(httpServer_.arg("target"), &target)) {
+        otaUploadError_ = "invalid_target";
+        return;
+      }
+      String error;
+      if (!gOtaService.beginUpdate(target, upload.filename, &error)) {
+        otaUploadError_ = error;
+      }
+      break;
+    }
+    case UPLOAD_FILE_WRITE: {
+      if (!otaUploadError_.isEmpty()) {
+        return;  // se descarta el resto del fichero; el error se devuelve al terminar
+      }
+      String error;
+      if (!gOtaService.write(upload.buf, upload.currentSize, &error)) {
+        otaUploadError_ = error;
+      }
+      break;
+    }
+    case UPLOAD_FILE_END: {
+      if (!otaUploadError_.isEmpty()) {
+        return;
+      }
+      String error;
+      if (!gOtaService.finish(&error)) {
+        otaUploadError_ = error;
+      }
+      break;
+    }
+    case UPLOAD_FILE_ABORTED:
+    default:
+      if (gOtaService.phase() == OtaPhase::Running) {
+        gOtaService.abort("update_aborted");
+      }
+      otaUploadError_ = "update_aborted";
+      break;
+  }
+}
+
+void ApiService::handleHttpUpdateUploadDone() {
+  if (!otaUploadStarted_) {
+    httpServer_.send(400, "application/json", buildOtaResponseJson(false, "no_file"));
+    return;
+  }
+  otaUploadStarted_ = false;
+
+  if (otaUploadError_.isEmpty() && gOtaService.phase() != OtaPhase::Success) {
+    otaUploadError_ = "update_incomplete";
+  }
+
+  if (!otaUploadError_.isEmpty()) {
+    if (gOtaService.phase() == OtaPhase::Running) {
+      gOtaService.abort(otaUploadError_.c_str());
+    }
+    httpServer_.send(otaErrorHttpStatus(otaUploadError_), "application/json",
+                     buildOtaResponseJson(false, otaUploadError_));
+    return;
+  }
+
+  httpServer_.send(200, "application/json", buildOtaResponseJson(true, String()));
+  delay(300);
   ESP.restart();
 }
 
@@ -2911,6 +3076,29 @@ __attribute__((noinline)) void appendOpenApiServicePaths(JsonObject paths) {
   restartPath["post"]["summary"] = "Reiniciar la placa";
   restartPath["patch"]["summary"] = "Alias de POST para reiniciar la placa";
 
+  JsonObject updatePath = paths["/api/v1/system/update"].to<JsonObject>();
+  updatePath["get"]["summary"] = "Estado de la actualizacion OTA y particiones";
+  addJsonResponse(updatePath["get"].to<JsonObject>(), 200, "Estado OTA", nullptr);
+  JsonObject updatePost = updatePath["post"].to<JsonObject>();
+  updatePost["summary"] = "Subir firmware.bin o littlefs.bin (multipart, campo file) y reiniciar";
+  JsonObject updateTargetParam = updatePost["parameters"].add<JsonObject>();
+  updateTargetParam["name"] = "target";
+  updateTargetParam["in"] = "query";
+  updateTargetParam["required"] = false;
+  updateTargetParam["schema"]["type"] = "string";
+  updateTargetParam["schema"]["enum"].add("firmware");
+  updateTargetParam["schema"]["enum"].add("filesystem");
+  updateTargetParam["schema"]["default"] = "firmware";
+  JsonObject updateBodySchema = updatePost["requestBody"]["content"]["multipart/form-data"]["schema"].to<JsonObject>();
+  updatePost["requestBody"]["required"] = true;
+  updateBodySchema["type"] = "object";
+  updateBodySchema["properties"]["file"]["type"] = "string";
+  updateBodySchema["properties"]["file"]["format"] = "binary";
+  addJsonResponse(updatePost, 200, "Actualizacion escrita; la placa se reinicia", nullptr);
+  addJsonResponse(updatePost, 400, "Fichero o destino no validos", nullptr);
+  addJsonResponse(updatePost, 409, "Actualizacion en curso o imagen pendiente de validar", nullptr);
+  addJsonResponse(updatePost, 500, "Fallo al escribir la flash", nullptr);
+
   JsonObject palettesPath = paths["/api/v1/palettes"].to<JsonObject>();
   palettesPath["get"]["summary"] = "Listar paletas predefinidas de 3 colores";
 
@@ -3132,6 +3320,7 @@ String ApiService::buildOpenApiJson() const {
   serialCommands.add("GET /api/v1/palettes");
   serialCommands.add("POST /api/v1/palettes/apply {\"palette\":\"sunset_drive\"}");
   serialCommands.add("POST /api/v1/system/restart");
+  serialCommands.add("GET /api/v1/system/update");
   serialCommands.add("GET /api/v1/config/all");
   serialCommands.add("POST /api/v1/config/all {json_completo}");
   serialCommands.add("GET /api/v1/hardware");

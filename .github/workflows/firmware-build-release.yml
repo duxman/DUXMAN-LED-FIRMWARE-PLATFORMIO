@@ -51,6 +51,9 @@ jobs:
       - name: Build firmware
         run: pio run -e ${{ matrix.environment }}
 
+      - name: Build filesystem image (littlefs.bin para OTA o USB)
+        run: pio run -e ${{ matrix.environment }} -t buildfs
+
       - name: Package artifacts
         shell: bash
         run: |
@@ -66,6 +69,7 @@ jobs:
           if [ -f "${BUILD_DIR}/partitions.bin" ]; then cp "${BUILD_DIR}/partitions.bin" "${OUT_DIR}/"; fi
           if [ -f "${BUILD_DIR}/firmware.elf" ]; then cp "${BUILD_DIR}/firmware.elf" "${OUT_DIR}/"; fi
           if [ -f "${BUILD_DIR}/firmware.map" ]; then cp "${BUILD_DIR}/firmware.map" "${OUT_DIR}/"; fi
+          if [ -f "${BUILD_DIR}/littlefs.bin" ]; then cp "${BUILD_DIR}/littlefs.bin" "${OUT_DIR}/"; fi
 
           zip -j "dist/duxman-${{ matrix.environment }}-${VERSION}.zip" "${OUT_DIR}"/*
 

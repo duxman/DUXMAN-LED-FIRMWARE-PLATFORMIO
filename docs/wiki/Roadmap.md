@@ -5,7 +5,7 @@
 - Configuracion persistente de red, debug y GPIO/LEDs en LittleFS
 - API HTTP/Serial versionada (`/api/v1/*`) con UI embebida en LittleFS
 - Perfiles de placa: `esp32c3supermini`, `esp32dev`, `esp32s3`
-- Particion `huge_app` (3 MB app, 960 KB LittleFS, sin OTA dual)
+- Particion OTA dual: 2 x 1,625 MB de firmware y 640 KB de LittleFS ([OTA](./OTA))
 - Motor de efectos robusto validado en hardware real
 - Editor visual de paletas de usuario (CRUD completo)
 - Perfiles GPIO completos, aplicables en caliente
@@ -20,7 +20,7 @@
 
 ## Fases siguientes
 
-- OTA seguro con rollback
+- OTA por web y API (hecho); rollback automatico pendiente de comprobar en el bootloader de arduino-esp32
 - Integracion con LedFx y fuentes audio-reactive externas
 - Editor avanzado de efectos y presets por JSON
 - Segmentos virtuales configurables por API

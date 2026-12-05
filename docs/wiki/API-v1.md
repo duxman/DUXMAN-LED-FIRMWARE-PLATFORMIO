@@ -91,6 +91,8 @@ Ejecuta esas operaciones solo con valores revisados y hardware de laboratorio.
 | GET | `/state` | Estado runtime completo |
 | PATCH, POST | `/state` | Actualizar estado (power, brightness, effectId, speed...) |
 | POST | `/system/restart` | Reiniciar dispositivo |
+| GET | `/system/update` | Estado de la actualizacion OTA y particiones ([OTA](./OTA)) |
+| POST | `/system/update?target=firmware\|filesystem` | Subir `firmware.bin` o `littlefs.bin` (multipart, campo `file`) y reiniciar |
 | POST, GET | `/debug/log`, `/marcalog` | Imprime mensaje por consola Serial de depuración (`[MARCALOG] <texto>`) |
 | GET | `/diag` | Diagnostico de memoria y sistema |
 

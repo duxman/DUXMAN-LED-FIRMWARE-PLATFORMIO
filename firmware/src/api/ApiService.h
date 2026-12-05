@@ -109,6 +109,12 @@ private:
   void handleHttpPalettesSaveRoute();
   void handleHttpPalettesDeleteRoute();
   void handleHttpRestartRoute();
+  // OTA: GET estado, POST subida multipart (firmware o filesystem) y pagina /update de respaldo.
+  void handleHttpUpdateStatusRoute();
+  void handleHttpUpdateUploadChunk();
+  void handleHttpUpdateUploadDone();
+  String otaUploadError_;
+  bool otaUploadStarted_ = false;
   String buildFullConfigJson() const;
   String buildOpenApiJson() const;
   String buildCommonCss() const;
