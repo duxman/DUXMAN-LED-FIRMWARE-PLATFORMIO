@@ -323,3 +323,278 @@ Decide: el usuario.
   - RI-25 del análisis, aceptado: el código propio de C3 y S3, el backend FastLED y la selección del digital pueden dejar de compilar sin que se detecte.
   - RI-14 se mantiene: el CHANGELOG dirá que C3 y S3 no están probados en placa ni compilados.
   - El `push` a `main` y los pull request también ejecutan el workflow. La tarea de la CI conviene que vaya antes del primer commit de `platformio.ini` o junto a él.
+
+---
+
+## 2026-12-01 · Implementación de F0 de efectos y GPIO (T-01 a T-08 y T-74) y verificación de cierre
+
+- **Decisión:** F0 queda implementada como la decidieron DA-2, DA-12 y PQ-6:
+  - **T-07 (DA-12):** `[platformio] lib_dir = firmware/lib` y `[env:native]` con `platform = native`, `test_framework = unity`, `build_flags = -std=gnu++11` (el de la placa) y `framework`/`lib_deps` vacíos para anular lo heredado de `[env]`. Se eligió sobrescribir en el propio entorno y **no** mover `[env]` a `[esp32_common]`: bastó, y la configuración resuelta de `env:esp32dev` salió idéntica (diff vacío de `pio project config --json-output`). Librería `firmware/lib/dux_logic/` con `library.json` y `dux_logic.h`.
+  - **T-08 (DA-2):** `firmware/lib/dux_logic/src/PixelOps.h/.cpp` (namespace `duxlogic`: `addPixel`, `clear`, `fadeToBlackBy`, `blur`, `reactiveGain`, `scaleColor`, `scaleColorFloat`), copia del comportamiento de hoy con sus errores (200 + 100 = 44, blur asimétrico, límites `min(minGain,0.20)`/`max(maxGain,2.40)`), fijado por las pruebas de caracterización de `firmware/test/test_pixel_ops/`. `EffectCanvas1D.cpp` y `EffectEngine.cpp` delegan en ella; `EffectEngine.h` no cambió. Se corregirá en T-09, T-10 y T-11.
+  - **T-74 (PQ-6):** la matriz del job `build` de `.github/workflows/firmware-build-release.yml` queda en `esp32dev`, con comentario de reposición de C3 y S3. Los releases dejan de publicar binarios de C3 y S3.
+  - **T-01 a T-05:** documentación histórica fusionada en esta memoria y en `docs/baseline/MEDIDAS-CORE-FULL-F0.md`, los tres documentos originales borrados, documentación obsoleta corregida y `docs/RELEASE_CHECKLIST.md` al estándar de `tools/version.py`. **T-06:** baseline de ESP32 DevKit en `docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md`.
+  - **Cierre (objeción #4 del acta):** CHANGELOG `[Unreleased]` con el entorno `native`, `dux_logic`, los releases sin C3 ni S3 y los documentos movidos; nota «temporalmente desactivados» en `README.md` y `docs/wiki/Home.md`, cuyas órdenes de compilación quedan en `esp32dev` y `pio test -e native`; comentario de `dux_logic.h` corregido (expone `PixelOps.h`; versión 0.1.1).
+- **Motivo:** probar la lógica de píxel sin placa antes de corregirla (DA-2), sin cambiar la configuración de la placa (DA-12), y que la CI no pida entornos comentados (PQ-6).
+- **Impacto:** `pio test -e native` pasa 42 casos (39 de `test_pixel_ops`); `pio run -e esp32dev` compila con 0 errores (RAM 18,3 %, flash 43,8 %). Sin cambio de comportamiento del firmware.
+- **Desviación sobre DA-12 (objeción #2, abierta):** DA-12 fija `native` 1.2.1 y Unity 2.7.0. `platformio.ini` dice `platform = native` sin versión y no fija Unity; PlatformIO instaló `native` 1.2.1 y **Unity 2.6.1**. Esta entrada no sustituye a DA-12: deja escrita la diferencia hasta que el usuario elija entre registrarla como decisión (A) o fijar las versiones en `[env:native]` y repetir las pruebas de T-07 y T-08 (B).
+- **Alternativa descartada:** mover `[env]` a `[esp32_common]` con `extends` (más cambio en `platformio.ini`, innecesario porque la sobrescritura bastó); corregir el comportamiento durante la extracción (contradice DA-2: primero caracterizar, después corregir); que `dux_logic.h` incluya `PixelOps.h` (no pedido; cada grupo se incluye por su cabecera).
+- **Documentación afectada:** `CHANGELOG.md` (`[Unreleased]`), `README.md` (hardware soportado e inicio rápido), `docs/wiki/Home.md` (inicio rápido), `firmware/lib/dux_logic/src/dux_logic.h`, documento de tareas (campos «Ejecución»).
+- **Acta del Cuestionador · 2026-12-01 · Verificación de cierre de F0 (T-01 a T-08 y T-74)** (copia de `.agentes/registro/actas/2026-12-01-101847-cuestionador-tecnico.md`):
+  - Decisión cuestionada: lo implementado en F0 es lo decidido, en especial T-07 (entorno native y dux_logic, DA-2 y DA-12) y T-74 (matriz de la CI en esp32dev, PQ-6 y DT-16).
+  - Problema que resuelve: probar la lógica de píxel sin placa antes de corregirla, y que la CI no pida entornos comentados.
+  - Mejor argumento a favor: extracción sin cambio de comportamiento fijada por pruebas antes de corregir, entorno de host separado de la placa y cambio de CI limitado a la matriz.
+  - Porqués: equivalencia de T-08 (razonado: lectura frente a la transcripción del Probador); rojo y verde de T-07 y T-08 (documentado: doc/pruebas/unitarias); compilación de esp32dev y pio test en verde (documentado: «Ejecución», no repetido); el release se bloqueaba con la matriz anterior (razonado).
+  - Alternativas: A, cerrar F0 tal cual (rápido; deja 38 errores del validador y documentación atrasada) · B, cerrar con las condiciones de este acta (pocas líneas; documentos y commit coherentes) · C, reabrir T-07 para fijar versiones (reproducible; repite su verificación) · no cerrar F0 (sin coste hoy; F1 sigue sin base cerrada).
+  - Intentos de refutación: 1) Cambio de comportamiento en T-08: comparado PixelOps.cpp función a función con pruebas/funcionales/t08-caracterizacion/lib/pixelops_referencia; addPixel, blur, fade, reactiveGain (min y max), scaleColor y scaleColorFloat dan la misma aritmética; resiste, con el límite de que la referencia es una transcripción y no el código de HEAD. 2) Delegación incompleta: las cuatro operaciones del lienzo y las tres del motor llaman a la librería, clamp01 es igual y las firmas no cambian; resiste. 3) native hereda la placa: platformio.ini anula framework y lib_deps, la prueba de humo comprueba que ARDUINO y ESP_PLATFORM no están definidos y default_envs sigue en esp32dev; resiste. 4) lib_dir deja fuera librerías: no hay lib/ en la raíz; resiste. 5) T-74: matriz con solo esp32dev, comentario de reposición, único entorno de placa activo, sin native; resiste en estático. 6) Pruebas alteradas entre rojo y verde: T-07.json y T-08.json constan con pruebas intactas; resiste (huella no recalculada). 7) Restos de T-03, T-04 y T-05: los tres documentos no aparecen, la búsqueda solo deja menciones históricas y el checklist nombra los tres sitios de .agentes/version.json; resiste.
+
+  | # | Gravedad | Criterio | Objeción | Solución propuesta (coste · gana · pierde) | Qué la resolvería | Réplica | Estado | Decisión sobre la solución |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | Importante | Prácticas declaradas (proceso común 7); consistencia (17) | La práctica «Pruebas: placa» (DT-3, PA-3) ya no está en arduino.instructions.md y tools/check_tareas.py no acepta «placa:»; ambas siguen en los .antes. El documento tiene 38 fichas con «placa:» y doc/ESTADO.md declara 38 errores. Que lo causara una reinstalación del equipo de agentes es deducido. | El usuario restaura las dos líneas desde los .antes y revisa los demás .antes · coste: dos líneas y una revisión · gana: 0 errores y DT-3 vigente · pierde: nada. | `py -3 tools/check_tareas.py doc/tareas/2026-11-28-efectos-y-gpio.md` con 0 errores | — | abierta | Pendiente del usuario (zona protegida). |
+  | 2 | Importante | Dependencias (15); DA-12 | DA-12 fija native 1.2.1 y Unity 2.7.0; platformio.ini dice `platform = native` sin versión, Unity no se fija y el instalado es 2.6.1. «Ejecución» de T-07 cita 2.6.1 sin declararlo desviación. | A: entrada que sustituya esa parte de DA-12 · coste: una entrada · gana: lo escrito es cierto · pierde: reproducibilidad. B: `platform = native@1.2.1` y, si PlatformIO lo admite (sin verificar), Unity 2.7.0 en lib_deps de native · coste: dos líneas y repetir pruebas de T-07 y T-08 · gana: reproducible · pierde: actualización automática. | Versiones que muestra `pio test -e native` iguales a las escritas | — | abierta | Desviación escrita en esta entrada; elegir A o B es del usuario. |
+  | 3 | Importante | Reversibilidad y entrega (14); DT-16 | firmware/lib/, firmware/test/test_pixel_ops/ y docs/baseline/MEDIDAS-CORE-FULL-F0.md sin seguimiento y los tres borrados preparados: un commit -a deja fuera la librería y esp32dev no compila en la CI; un commit solo de lo preparado borra los originales sin su relevo. | Un único commit de F0 con git add explícito de lo nuevo, platformio.ini y el workflow juntos (DT-16); excluir __pycache__; subir versión y fecha según el estándar · coste: minutos · gana: commit compilable y completo · pierde: nada. | git status sin entradas sin seguimiento salvo lo excluido; `version.py --check` correcto | — | abierta | Se cumple al hacer el commit (Orquestador y usuario). |
+  | 4 | Importante | Mantenibilidad (16); documentación de cambio relevante | CHANGELOG [Unreleased] vacío; README.md y docs/wiki/Home.md mandan compilar entornos comentados; dux_logic.h dice que la librería no expone API; falta la entrada de implementación en la memoria. | Entrada en [Unreleased], nota «temporalmente desactivados» en README y Home, corregir el comentario de dux_logic.h (con versión y cabecera) y copiar este acta a la memoria · coste: unas 15 líneas · gana: estado vigente correcto · pierde: una nota que retirar al reactivar. | Grep de esas cuatro rutas y de la memoria | — | resuelta | Adoptada: aplicada el 2026-12-01 por programador-arduino (esta entrada). |
+  | 5 | Menor | Duplicación (5) | Los límites 0,30 y 1,30 están en EffectEngine.h y en PixelOps.cpp; tras T-11 podrían divergir, y T-11 no lista EffectEngine.h. | Constantes en PixelOps.h usadas por EffectEngine.h, dentro de T-11 añadiendo ese archivo · coste: tres líneas · gana: un solo origen · pierde: nada. | Un solo literal por límite al cerrar T-11 | — | aplazada | A T-11. |
+  | 6 | Menor | Errores (7); anterior a T-74, sin verificar | En pull_request GITHUB_REF_NAME es «<n>/merge»; el workflow lo mete en el nombre del zip y la barra apunta a un directorio inexistente. | Tarea nueva: `VERSION="${GITHUB_REF_NAME//\//-}"` · coste: una línea · gana: pull request en verde · pierde: nada. | Un pull request con el job build en verde | — | aplazada | A una tarea nueva. |
+
+  - Descartadas por falta de solución: ninguna.
+  - Veredicto: se sostiene con condiciones. Antes de declarar F0 cerrada: #1 restaurada o riesgo aceptado, #2 registrada o corregida, #4 aplicada, #3 cumplida al hacer el commit, y pruebas de fase (PF-01 a PF-05, PF-116 y regresión) con resultado. #5 y #6 se aplazan a T-11 y a una tarea nueva.
+  - Sin verificar: git diff HEAD -- firmware/src/effects (equivalencia de T-08 con el original) y git diff del workflow (criterio 4 de T-74); pio run -e esp32dev y pio test -e native no repetidos; la referencia (pio test -d pruebas/funcionales/t08-caracterizacion) sin resultado registrado; la prueba Python de T-07 tras T-08 (usa el pio del PATH, declarado roto); PF-01 a PF-05 y PF-116 sin informe; GitHub Actions hasta el push; el diff de pio project config de T-07 no adjunto; fidelidad literal de T-01 y T-02 y cifras de T-06; nada probado en placa ni medido el rendimiento de la llamada añadida (T-21).
+  - Verificación de cierre: conforme en lo implementado, salvo la versión de Unity (#2); el cierre de la fase queda sujeto a las condiciones del veredicto.
+- **Riesgos y seguimiento:**
+  - Abiertas para cerrar F0: #1 (usuario), #2 (usuario: A o B), #3 (en el commit, con subida de versión y fecha).
+  - RI-25 aceptado: C3, S3 y sus variantes pueden dejar de compilar sin detectarse mientras estén desactivados; al reactivarlos, retirar las notas de README, Home y CHANGELOG.
+  - Hardware: ningún pin, tensión ni protocolo cambia. Nada probado en placa en F0 salvo el baseline de T-06.
+  - Grafo: `graphify update .` ejecutado el 2026-12-01 (2774 nodos, 5607 aristas); el extractor no saca símbolos de `PixelOps.h` ni de `dux_logic.h`.
+
+---
+
+## 2026-12-01 · DA-12 · `native` y Unity sin versión fijada: vale la que resuelve PlatformIO (sustituye a las versiones de DA-12)
+
+- **Decisión:** el entorno `[env:native]` no fija la versión de la plataforma `native` ni la de Unity; se usa la que resuelve PlatformIO con `platform = native` y `test_framework = unity` (el 2026-12-01: `native` 1.2.1 y **Unity 2.6.1**). Sustituye, solo en las versiones, a la entrada «2026-11-28 · DA-12», que proponía `native` 1.2.1 y Unity 2.7.0; el resto de DA-12 sigue vigente. Elegida por el usuario el 2026-12-01 (opción A, «Aceptar 2.6.1», de la objeción #2 del acta de cierre de F0).
+- **Motivo:** lo escrito pasa a coincidir con lo instalado y probado en T-07 y T-08 (42 casos en verde con Unity 2.6.1), sin tocar `platformio.ini` ni repetir esas pruebas.
+- **Impacto:** cierra la desviación anotada en la entrada «Implementación de F0», que queda resuelta (objeción #2). `platformio.ini` no cambia. En `doc/arquitectura/2026-11-28-efectos-y-gpio.md` se ajustan «Plataformas y versiones», DA-12 y «Cambios»; el documento sigue `aprobado`.
+- **Alternativa descartada:** opción B, fijar `platform = native@1.2.1` y Unity 2.7.0 en `[env:native]` (dos líneas, repetir las pruebas de T-07 y T-08 y comprobar si PlatformIO admite fijar Unity, sin verificar): reproducible, pero el usuario la descarta.
+- **Documentación afectada:** arquitectura (Plataformas y versiones, DA-12, Cambios) y esta memoria. Ni README ni CHANGELOG: no cambia lo que se instala ni cómo se usa.
+- **Riesgos y seguimiento:** se pierde reproducibilidad (riesgo aceptado por el usuario): una actualización de PlatformIO puede cambiar `native` o Unity sin aviso; si una prueba de `native` cambia de resultado tras actualizar, lo primero es mirar la versión que muestra `pio test -e native`. Reversibilidad: fácil (fijar las versiones es la opción B). Grafo: sin cambio. Acta: la del cierre de F0 (objeción #2), copiada en la entrada «Implementación de F0»; esta entrada recoge la decisión del usuario sobre su solución y no abre otra ronda del Cuestionador.
+
+---
+
+## 2026-11-28 · Histórico: memoria técnica anterior (`docs/MEMORIA_PROYECTO.md`, hasta 2026-11-08)
+
+- **Origen:** `docs/MEMORIA_PROYECTO.md`, fusionado aquí por T-01 de `doc/tareas/2026-11-28-efectos-y-gpio.md` para poder borrarlo en T-03. El texto se copia sin reescribir; solo baja un nivel cada encabezado para que quede dentro de esta entrada. Las secciones generales no llevaban fecha; cada hito conserva la suya original. Es histórico: lo vigente es lo que digan las entradas posteriores de esta memoria.
+
+### Memoria del Proyecto - Firmware
+
+#### Objetivo
+
+Controlador LED modular para ESP32 con efectos visuales/audio, API REST/Serial y UI embebida.
+
+#### Stack tecnico
+
+- ESP32 + Arduino
+- FreeRTOS (tareas separadas control/render)
+- LittleFS para configuracion y UI
+- PlatformIO para build y despliegue
+
+#### Pilares de arquitectura
+
+- `CoreState`: estado central de runtime.
+- `StorageService`: persistencia en LittleFS.
+- `PersistenceSchedulerService`: guardado diferido y agrupado.
+- `EffectManager`: seleccion y render de efectos.
+- `SyncService`: sincronizacion entre nodos/controladores.
+- `ApiService`: API HTTP (`/api/v1`) y puente de comandos.
+
+#### Decisiones clave
+
+- Repositorio firmware separado para acelerar iteracion y CI.
+- Meta-repo original se conserva solo para historial/documentacion.
+- UI principal en archivos LittleFS (`data/ui`) con fallback embebido.
+
+#### Flujo recomendado de trabajo
+
+1. Crear rama por feature/bugfix.
+2. Compilar perfil objetivo en PlatformIO.
+3. Probar endpoints API criticos y render en hardware.
+4. Validar persistencia de configuracion.
+5. Merge a `main` tras validacion funcional.
+
+#### Riesgos conocidos
+
+- Limites de memoria en endpoints de payload grande.
+- Dependencia de hardware para validacion final de timing/render.
+- Diferencias por perfil de placa (C3/ESP32/S3).
+
+#### Prioridades inmediatas
+
+- Estabilidad de pipeline de audio y sincronizacion.
+- Robustez de configuracion/perfiles/paletas.
+- Cobertura de pruebas de regresion API y arranque.
+
+#### Hitos recientes
+
+##### F1 - Contrato API completo (2026-09-18)
+
+- OpenAPI embebido ampliado para las rutas de estado, configuracion, efectos,
+	paletas, perfiles, diagnostico, metricas y configuracion completa.
+- Respuestas HTTP de mutacion normalizadas con `ok`, `updated` y codigos de
+	error previsibles, manteniendo campos legacy para compatibilidad.
+- `CoreState` valida tipos, rangos, catalogos de efectos/paletas, estilos de
+	transicion y colores antes de modificar el estado.
+- Guia API y ejemplos para clientes externos publicados en la wiki del proyecto.
+- Coleccion Postman completa en `docs/postman/DUXMAN-LED-API-F1.postman_collection.json`,
+  con cobertura de todas las rutas API v1, aliases de mutacion y validacion de
+  errores. La guia de uso esta en `docs/postman/README.md`.
+- Validacion de compilacion confirmada para `esp32dev` con PlatformIO.
+
+El siguiente trabajo funcional es F2: pruebas de paridad entre las acciones de
+`home` y la API, incluyendo efectos, paletas, secuencias y persistencia.
+
+##### F2 - Pruebas de paridad con `home` completadas (2026-11-07)
+
+- Resultado: Paridad 100% verificada en placa real (`esp32dev`).
+- Casos probados y confirmados:
+  - Descubrimiento (`release`, `hardware`, `openapi.json`).
+  - Control de brillo (`brightness: 80`).
+  - Cambio de efecto y velocidad (`lava_flow`, velocidad 50).
+  - Aplicación de paleta (`ocean_neon`).
+  - Validación de errores HTTP 400 (`brightness: 500` rechazado con `invalid_parameter`).
+  - Persistencia de arranque en LittleFS (`effects/startup/save`).
+  - Gestión de secuencia (`sequence/add` y `sequence/delete`).
+  - Control de energía (`power: false` / `power: true`).
+  - Configuración complementaria (`sectionCount: 2`, transición 500 ms, colores RGB manuales y fondo).
+  - Reinicio por API (`system/restart`) y recuperación del efecto de arranque guardado tras boot.
+- Estado: F2 cerrada. Siguiente paso: F3 (separación de filesystem para perfiles `core` y `full`).
+
+##### Diagnostico provisional de pila OpenAPI (2026-11-07)
+
+- Decision: aumentar la pila de `controlTask` de 4096 a 8192 bytes como prueba,
+	sin modificar el contrato ni el generador OpenAPI.
+- Motivo: se observo un desbordamiento de `dux-control` al solicitar
+	`/api/v1/openapi.json`. La causa exacta y el tamano necesario no estan medidos;
+	modificar el generador se pospone hasta disponer de esa evidencia.
+- Impacto: la tarea solicita 4096 bytes adicionales de memoria; no cambia el
+	hardware, el pinout ni el protocolo.
+- Documentacion: `README.md`, `CHANGELOG.md` y esta memoria; la actualizacion
+	de Graphify queda sujeta al resultado de la herramienta.
+- Riesgos y seguimiento: comprobar compilacion, heap y margen de pila, y repetir
+	la peticion en hardware. Si persiste el reinicio o falta memoria, investigar
+	el generador antes de ajustar de nuevo la pila. No se ha validado en placa.
+
+La prueba en `esp32dev` siguio provocando un desbordamiento con 8192 bytes. El
+desensamblado del firmware anterior mostro un marco de 14128 bytes en
+`buildOpenApiJson()`. Se separo la construccion de esquemas y rutas en bloques
+sin modificar intencionadamente el contrato; se mantiene la pila de 8192 bytes
+para la siguiente prueba. Quedan pendientes la confirmacion de compilacion, la
+medicion de las nuevas funciones, la comparacion del JSON y la prueba en placa.
+
+Seguimiento en `esp32dev`: el usuario compilo y subio el firmware, y OpenAPI
+respondio en tres solicitudes sin reinicio observado. Tras reiniciar metricas,
+se registraron 62 FPS y un minimo de heap muestreado de 154528 bytes. El
+desensamblado muestra marcos de 352 bytes para el generador y de 432, 752, 976
+y 1664 bytes para sus bloques. Estos valores no incluyen toda la cadena de
+llamadas ni miden el margen real de `dux-control`.
+
+##### Preparacion de Release v0.6.7-beta y F3 pospuesto (2026-11-07)
+
+- **Decision tomada:** Publicar la version `0.6.7-beta` con las mejoras acumuladas (F1, F2 y correccion de OpenAPI), posponiendo la separacion de filesystem F3 (`core`/`full`) como tarea pendiente (TODO) en evaluacion.
+- **Motivo:** F1 y F2 estan 100% verificadas en hardware real. Mantener dos arboles de UI independientes (`data/core` y `data/full`) introduce complejidad de sincronizacion y mantenimiento que no esta justificada mientras no se demuestre una ganancia critica de espacio flash (LittleFS actual ocupa ~215 KB de 960 KB asignados).
+- **Impacto:**
+  - Version incrementada a `0.6.7-beta` en `platformio.ini`, `README.md`, `CHANGELOG.md` y `firmware/config/release-info.json` (versionCode 24).
+  - Tareas F3 marcadas explicitamente como TODO en `docs/CORE_FULL_BUILD_PLAN.md`.
+  - Preparado el changelog para la generacion automatica de notas de release en GitHub Actions.
+- **Documentacion actualizada:** `README.md`, `CHANGELOG.md`, `platformio.ini`, `release-info.json`, `docs/CORE_FULL_BUILD_PLAN.md` y esta memoria.
+- **Riesgos y seguimiento:** Si en el futuro se retoma F3, medir primero con `pio run -t buildfs` la comparativa real de bytes antes de duplicar archivos.
+
+##### Calibración DSP de Audio y Eliminación de Pedestal DC (2026-11-07)
+
+- **Decisión tomada:** 
+  1. Aislar el canal físico del micrófono en `AudioService::calculateRMS()` procesando exclusivamente las muestras pares (`i = 0, 2, 4...`).
+  2. Sustraer la media DC del canal real para obtener la energía acústica alterna pura (AC RMS).
+  3. Calibrar la escala perceptual del divisor acústico (`kAudioScaleRef = 24.0f`, correspondiente a un rango AC acústico de ~15..600 RMS para voz/música normal) y unificar el piso de ruido a escala natural (`noiseFloorPercent * 1U`).
+- **Motivo del hallazgo en hardware:** Las muestras impresas en el log (`s0=260 s1=-16384 s2=260 s3=-16384` ... `s1=-32768`) demostraron que el micrófono I2S de la Gledopto GL-C-017WL es mono y transmite únicamente en el canal izquierdo (muestras pares `s0, s2`). El canal derecho (muestras impares `s1, s3`) flotaba en el bus I2S inyectando saltos espurios gigantescos ($\pm 16384$, $\pm 32768$). Al aislar el canal real, la señal acústica pura de voz y ambiente se mueve en el rango de 30 a 500 RMS. La escala anterior requería 23.000 RMS para llegar al 100%, por lo que la voz solo generaba un 2% de nivel y solo un golpe mecánico directo alcanzaba los 3.000 RMS necesarios para encender los LEDs.
+- **Impacto:**
+  - En silencio el nivel cae a 0/255.
+  - Al hablar normal o con música ambiente, la señal escala limpiamente a niveles de 40 a 160/255.
+  - Golpes o picos fuertes alcanzan 200..255/255 con detección de beat.
+- **Documentación actualizada:** `firmware/src/services/AudioService.cpp`, `CHANGELOG.md`, y esta memoria.
+
+##### Regla declarada: Versionado y fecha obligatorios por commit (2026-11-07)
+
+- **Decisión tomada:** Cada vez que se prepare un commit o release, se debe incrementar obligatoriamente una microversión/patch o actualizar la fecha y versionCode (`platformio.ini`, `release-info.json`, `README.md`, `CHANGELOG.md`).
+- **Motivo:** Evitar que commits sucesivos compartan el mismo número o marcador de versión, impidiendo la trazabilidad del firmware flasheado en hardware físico.
+- **Impacto:** No se generará ningún commit sin antes sincronizar e incrementar la versión o fecha en todos los descriptores del proyecto.
+- **Documentación actualizada:** `.github/instructions/arduino.instructions.md`, memoria del usuario y esta memoria.
+
+##### Compatibilidad DDP para streaming en tiempo real desde LedFx (2026-11-07)
+
+- **Decisión tomada:** 
+  1. Habilitar compatibilidad con los tipos de datos DDP estándar de LedFx: `kDdpDatatypeDefault (0x00)` y `kDdpDatatypeRgb24 (0x01)` además del legacy `0x0B`.
+  2. Eliminar el descarte estricto de paquetes cuando la cantidad de píxeles transmitida por LedFx no coincide exactamente con el número de LEDs de la tira (`copyLength != dataLength`), truncando suavemente al tamaño del buffer disponible.
+- **Motivo:** LedFx transmite tramas DDP con `dataType = 0x01` (o `0x00`) y con la longitud de píxeles configurada en su perfil de dispositivo. El parser de `SyncService.cpp` solo admitía `0x0B` y descartaba el paquete completo si la longitud no era idéntica, provocando que el 100% de los paquetes fueran descartados (`packetsDropped = 803`, `packetsReceived = 0`).
+- **Impacto:** Las tramas UDP de LedFx se decodifican y aplican inmediatamente a la tira LED sin caídas de paquetes.
+- **Validación en hardware (2026-11-07):** Confirmada recepción y renderizado continuo de 7.494 paquetes DDP desde LedFx (`192.168.0.115`), con 0 paquetes descartados (`packetsDropped = 0`), tasa de entrada de 68.7 FPS y reproducción visual en tiempo real en la tira de LEDs.
+- **Versión:** Bump a `v0.6.8-beta` (versionCode 25).
+- **Documentación actualizada:** `firmware/src/services/SyncService.h`, `firmware/src/services/SyncService.cpp`, `platformio.ini`, `release-info.json`, `README.md`, `CHANGELOG.md`, y esta memoria.
+
+##### Release v1.0.0-beta1: Aislamiento de Audio en Sincronización Cliente, Endpoint de Marcas Serial y Suite de Pruebas Automatizada (2026-11-08)
+
+- **Decisión tomada:**
+  1. **Aislamiento de entrada y render en modo cliente:** Cuando el nodo opera como cliente activo de sincronización (`role == "client"` y `sourceAlive == true`), se suspende automáticamente el servicio de captura I2S local (`AudioService::setSuspended(true)`) y se desvía el renderizado para que `EffectManager` no ejecute efectos locales sobre el streaming recibido de LedFx o del nodo maestro. En modo servidor/master (`role == "server"`), el micrófono y los efectos programados continúan activos al 100%.
+  2. **Endpoint de depuración serial (`/api/v1/marcalog` y `/api/v1/debug/log`):** Inyección de marcas y mensajes arbitrarios directos a la consola serial vía HTTP `POST` (JSON/texto) o `GET` (`?msg=`), facilitando la correlación en vivo entre clientes externos y el monitor del microcontrolador.
+  3. **Telemetría de rendimiento en latido (Heartbeat):** Emisión en el monitor serie de memoria heap libre, FPS medidos en Core 1 y microsegundos promedio por fotograma cuando `debugEnabled` está activo.
+  4. **Filtro de monitor serie persistente en `log/`:** Implementación del filtro `monitor/filter_log2file.py` integrado en `platformio.ini` para archivar automáticamente la sesión del monitor serie en `log/device-monitor-*.log`.
+  5. **Suite de pruebas de integración completa y documentada:** Implementación de `tools/test-api.py` y `tools/test-api.ps1` con pausas interactivas para el usuario (Web UI y LedFx), exportación de logs detallados y 38 pruebas de contrato de API v1.
+  6. **Eliminación de advertencias de compilación:** Exclusión de la librería `I2S` de Arduino en `platformio.ini` y actualización a la constante `I2S_COMM_FORMAT_STAND_I2S`.
+- **Motivo:** Evitar que el sonido ambiente de la sala distorsione o interfiera con el streaming de música de LedFx cuando el dispositivo actúa como receptor esclavo; dotar al proyecto de un mecanismo reproducible para validar en hardware todo el firmware antes de cada release.
+- **Impacto:** Sistema completamente verificable, libre de warnings de compilación, con pruebas automatizadas e interactivas integradas, y rendimiento verificado a 62 FPS estables en hardware real.
+- **Validación en hardware (2026-11-08):** Ejecución en placa física ESP32 DevKit (`esp32dev`) con 37/38 pruebas superadas en el primer ciclo y 38/38 tras calibrar el validador de `chipModel`. Cero fugas de memoria (`heapFreeBytes` estable en ~152 KB) y rendimiento confirmado en `log/test-api-latest.log` y `logs/device-monitor-261108-183711.log`.
+- **Versión:** Bump a `v1.0.0-beta1` (versionCode 26).
+- **Documentación actualizada:** `platformio.ini`, `firmware/config/release-info.json`, `README.md`, `CHANGELOG.md`, `docs/wiki/Sync-Compatibility.md`, `docs/wiki/API-v1.md`, `web/index.html`, `tools/README.md` y esta memoria.
+
+---
+
+## 2026-11-28 · Separación del monorepo: el firmware es el repositorio principal (histórico)
+
+- **Origen:** `docs/CONTEXT_TRANSFER_FROM_MONOREPO.md`, fusionado aquí por T-01 de `doc/tareas/2026-11-28-efectos-y-gpio.md` para poder borrarlo en T-03. El documento no llevaba fecha; las decisiones son anteriores a la entrada F1 de la memoria técnica histórica (2026-09-18). Texto sin reescribir.
+- **Decisión** (sección «Decisiones tomadas» del original):
+  - El antiguo monorepo se dividió en repos especializados por dominio.
+  - El firmware de ESP32 es el repositorio principal y prioritario.
+  - El repositorio original queda como histórico/deprecado y archivado.
+- **Repositorios resultantes:**
+  - Firmware: https://github.com/duxman/DUXMAN-LED-FIRMWARE-PLATFORMIO
+  - Android: https://github.com/duxman/DUXMAN-LED-ANDROID-APP
+  - Mockup Python: https://github.com/duxman/DUXMAN-LED-MOCKUP-PYTHON
+  - Histórico/deprecado: https://github.com/duxman/DUXMAN-LED-NEXT
+- **Método de separación validado:**
+  1. Ejecutar split por carpeta con git subtree split.
+  2. Clonar cada rama split en carpeta nueva con single-branch.
+  3. Renombrar rama activa a main en cada repo nuevo.
+  4. Crear repos remotos dedicados y subir main.
+  5. Limpiar ramas split locales del repositorio histórico.
+- **Lecciones importantes:**
+  - Al archivar un repo en GitHub, queda en solo lectura.
+  - Si hay que aplicar una nota final (por ejemplo deprecación), hay que desarchivar temporalmente, publicar cambios y volver a archivar.
+  - Conviene mantener enlaces cruzados en README para guiar a contribuidores al repo correcto.
+- **Convenciones de mantenimiento en firmware:**
+  - Todo cambio funcional entra por ramas de feature o fix y merge a main.
+  - Mantener actualizada la memoria técnica en docs/MEMORIA_PROYECTO.md.
+  - Mantener este documento si hay cambios de estructura de repos o de ownership.
+
+  Nota de la fusión: las dos últimas convenciones nombran documentos que se borran en T-03; desde esta entrada, la memoria técnica y el contexto de la separación viven en este archivo (`doc/decisiones-arquitectura.md`).
+- **Prioridades de continuidad:**
+  - Estabilidad de pipeline audio y sincronización.
+  - Robustez de configuración, perfiles y paletas.
+  - Pruebas de regresión para API v1 y flujo de arranque.
+
+---
+
+## 2026-11-28 · Pendientes heredados de la memoria técnica histórica
+
+- **Decisión:** los dos pendientes abiertos de `docs/MEMORIA_PROYECTO.md` quedan registrados aquí como decisión vigente y riesgo, para que no se pierdan al borrar el original (T-03).
+  1. **F3 `core`/`full` sigue pospuesta.** La separación de filesystem en dos árboles de UI (`data/core` y `data/full`) no se hace mientras no se demuestre una ganancia crítica de espacio flash (entrada histórica «Preparacion de Release v0.6.7-beta y F3 pospuesto», 2026-11-07). Si se retoma, antes se mide con `pio run -t buildfs` la comparativa real de bytes.
+  2. **Margen de pila de `controlTask` con OpenAPI, sin medir (riesgo abierto).** La pila quedó en 8192 bytes y `buildOpenApiJson()` se partió en bloques; en `esp32dev` respondió tres veces sin reinicio, pero los marcos medidos no incluyen toda la cadena de llamadas ni el margen real de `dux-control` (entrada histórica «Diagnostico provisional de pila OpenAPI», 2026-11-07).
+- **Motivo:** son los únicos puntos de la memoria histórica que seguían abiertos; los demás hitos están cerrados.
+- **Impacto:** ninguno en código. No cambia `doc/ESTADO.md`.
+- **Alternativa descartada:** dejarlos solo dentro del texto histórico copiado: quedarían como seguimiento de una entrada cerrada y no como pendiente visible.
+- **Riesgos y seguimiento:** medir el margen real de la pila (`uxTaskGetStackHighWaterMark` de `dux-control` tras pedir `/api/v1/openapi.json`) cuando una tarea toque `controlTask` o el generador OpenAPI; retomar F3 solo con la medida de `buildfs`.

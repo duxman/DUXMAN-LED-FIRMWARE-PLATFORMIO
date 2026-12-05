@@ -1,0 +1,33 @@
+{
+  "tarea": "T-11",
+  "documento": "doc/tareas/2026-11-28-efectos-y-gpio.md",
+  "rojo": {
+    "fecha": "2026-12-02T11:40:27",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 1,
+    "revision": "hecha",
+    "pruebas": [
+      {
+        "ruta": "firmware/test/test_pixel_ops/test_main.cpp",
+        "sha256": "3e9921670dc1094240202e6d6da3299d4eaf6f8e528257f4384a0b73d39a2f66"
+      }
+    ],
+    "salida": "e_gain: Expected 0x00170B05 Was 0x000F0703\t[FAILED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:957: test_scale_float_music_can_raise_a_pixel_up_to_the_cap: Expected 0x00190C06 Was 0x002F170B\t[FAILED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:971: test_scale_float_never_decreases_with_audio_level: Expected TRUE Was FALSE\t[FAILED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:778: test_scale_float_random_inputs_match_rn4: azar, iteracion / audio 2 / 235: color 32368C, brillo 133, sale 0032368C\t[FAILED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:1134: test_scale_float_without_reactive_audio_ignores_the_cap\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:1135: test_scale_color_without_reactive_audio_keeps_brightness_scale\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:1051: test_scale_float_clamps_out_of_range_gains: Expected 0x00271309 Was 0x00A05028\t[FAILED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:1066: test_scale_extremes_and_high_byte: Expected 0x00000000 Was 0x00FFFFFF\t[FAILED]\n\n\nProgram errored with 20 code\n-------------- native:test_pixel_ops [ERRORED] Took 1.22 seconds --------------\n=================================== SUMMARY ===================================\nEnvironment    Test               Status    Duration\n-------------  -----------------  --------  ------------\nnative         test_native_smoke  PASSED    00:00:05.479\nnative         test_pixel_ops     ERRORED   00:00:01.219\n============ 64 test cases: 20 failed, 43 succeeded in 00:00:06.698 ============\n"
+  },
+  "verde": {
+    "fecha": "2026-12-02T11:42:36",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 0,
+    "pruebas_intactas": true
+  }
+}

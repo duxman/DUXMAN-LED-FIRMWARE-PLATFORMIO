@@ -1,6 +1,6 @@
 # DUXMAN-LED-FIRMWARE-PLATFORMIO
 
-Bienvenido a la documentacion tecnica del firmware ESP32 DUXMAN-LED (v0.6.3-alpha).
+Bienvenido a la documentacion tecnica del firmware ESP32 DUXMAN-LED (v1.0.0-beta1).
 
 ## Contenido
 
@@ -25,11 +25,16 @@ Bienvenido a la documentacion tecnica del firmware ESP32 DUXMAN-LED (v0.6.3-alph
 ## Inicio rapido
 
 ```powershell
-# Compilar para ESP32-C3 Super Mini
-pio run -e esp32c3supermini
+# Compilar para ESP32 DevKit (unico entorno activo hoy)
+pio run -e esp32dev
 
 # Flash
-pio run -e esp32c3supermini -t upload
+pio run -e esp32dev -t upload
+
+# Pruebas unitarias de la logica sin placa (en el PC)
+pio test -e native
 ```
+
+> **Temporalmente desactivados:** `esp32c3supermini` y `esp32s3` (y sus variantes) estan comentados en `platformio.ini`; los releases no publican binarios de C3 ni S3. Para usarlos hay que reactivar su `[env:...]` (decision RNF-6/PQ-6 en `doc/decisiones-arquitectura.md` del repositorio).
 
 Para detalles de hardware, configuracion y API consulta las secciones de esta wiki.

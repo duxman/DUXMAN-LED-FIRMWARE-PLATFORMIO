@@ -3,6 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/drivers/LedDriver.h
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: interfaz comun de los drivers LED (configuracion de salidas, buffer logico,
+ * envio por salida con showCount y lectura del bus para el volcado).
+ * Ultimo cambio: T-14 (RF-28) readBusPixel virtual pura para el volcado de pixeles por Serie.
  */
 
 #pragma once
@@ -96,6 +101,15 @@ public:
   uint32_t outputPixelColor(uint8_t outputIndex, uint16_t pixelIndex) const;
 
   const LedDriverOutputConfig &outputConfig(uint8_t outputIndex) const;
+
+  // Volcado de diagnostico (DA-11, T-14, RF-28). Lee el pixel pixelIndex de la
+  // salida outputIndex tal como esta en el buffer del backend, es decir, lo
+  // que se envia al bus (con el limite de potencia ya aplicado), en orden
+  // logico de color y sin recalcularlo. Lo deja en wrgb como 0xWWRRGGBB
+  // (W = 0 si la salida no es RGBW). Devuelve false si el backend no controla
+  // esa salida o el pixel esta fuera de su buffer. Sin sincronizacion propia:
+  // quien lo llama desde otra tarea toma el mutex de CoreState.
+  virtual bool readBusPixel(uint8_t outputIndex, uint16_t pixelIndex, uint32_t &wrgb) const = 0;
 
 protected:
   // Envia la salida outputIndex al hardware. Devuelve true solo si hubo un

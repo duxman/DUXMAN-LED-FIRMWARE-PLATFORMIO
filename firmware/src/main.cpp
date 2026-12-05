@@ -3,6 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/main.cpp
  * Last commit: audio-reactive reorganization + 3 new dramatic effects
+ * Version: 1.1.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: punto de entrada del firmware; crea los servicios, arranca y lanza las tareas
+ * de control (core 0) y de render (core 1).
+ * Ultimo cambio: T-13 (RF-28) pasa ledDriver al constructor de ApiService.
  */
 
 #include <Arduino.h>
@@ -48,7 +53,8 @@ SyncService syncService(syncConfig, gpioConfig);
 AudioService audioService(microphoneConfig, state, debugConfig);
 ApiService apiService(state, networkConfig, gpioConfig, microphoneConfig, debugConfig, syncConfig, storageService, wifiService,
                       persistenceSchedulerService,
-                      effectPersistenceService, profileService, userPaletteService, watchdogService, syncService);
+                      effectPersistenceService, profileService, userPaletteService, watchdogService, syncService,
+                      ledDriver);  // T-13: showCount en /metrics (y volcado de T-14)
 
 SemaphoreHandle_t coreStateMutex = nullptr;
 TaskHandle_t controlTaskHandle = nullptr;

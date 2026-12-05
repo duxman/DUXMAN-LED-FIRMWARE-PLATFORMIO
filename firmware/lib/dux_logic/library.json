@@ -1,0 +1,13 @@
+{
+  "name": "dux_logic",
+  "version": "0.1.0",
+  "description": "Logica pura del firmware DUXMAN LED (sin Arduino ni ESP-IDF), compilable en las placas y en el entorno native de pruebas. T-07, RF-30, DA-2, DA-12.",
+  "keywords": "duxman, led, logic, native",
+  "license": "proprietary",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

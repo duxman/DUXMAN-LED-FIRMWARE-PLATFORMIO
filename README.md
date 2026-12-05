@@ -4,7 +4,7 @@
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange.svg)](https://platformio.org/)
 [![ESP32](https://img.shields.io/badge/ESP32-Dual--Core%20%7C%20C3%20%7C%20S3-blue.svg)](https://www.espressif.com/)
 [![Render](https://img.shields.io/badge/Render-~62.5%20FPS-green.svg)](#arquitectura-tecnica)
-[![Licencia](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](LICENSE)
+![Licencia](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)
 
 **DUXMAN LED** es un firmware de código abierto para microcontroladores **ESP32**, **ESP32-C3** y **ESP32-S3** diseñado para el control profesional, modular y de alto rendimiento de tiras LED digitales direccionables (WS2812B, SK6812, WS2811, WS2815 y compatibles). 
 
@@ -106,6 +106,8 @@ El firmware incluye una aplicación web completa y responsiva alojada en la memo
 | `esp32dev` | ESP32 NodeMCU / DevKit v1 | GPIO 5 | 60 | Xtensa LX6 (Dual-Core 240MHz) |
 | `esp32s3` | ESP32-S3 DevKitC-1 | GPIO 48 | 60 | Xtensa LX7 (Dual-Core 240MHz + Vector) |
 
+> **Temporalmente desactivados:** los perfiles `esp32c3supermini` y `esp32s3` (y las variantes `esp32c3supermini_fastled` y `esp32c3supermini_digital`) están comentados en `platformio.ini`. Hoy solo se compila y se publica `esp32dev`; los releases no incluyen binarios de C3 ni S3, que no están compilados ni probados en placa. Para usarlos hay que reactivar su `[env:…]`. Motivo y condiciones de reactivación: [memoria de decisiones](doc/decisiones-arquitectura.md) (RNF-6, PQ-6).
+
 ---
 
 ## 🚀 Inicio Rápido (Quickstart)
@@ -115,10 +117,11 @@ El firmware incluye una aplicación web completa y responsiva alojada en la memo
 Puedes compilar y subir el firmware utilizando PlatformIO CLI o el script automatizado para Windows:
 
 ```powershell
-# Compilar según tu placa
+# Compilar (hoy solo esp32dev está activo; C3 y S3, temporalmente desactivados)
 pio run -e esp32dev
-pio run -e esp32c3supermini
-pio run -e esp32s3
+
+# Pruebas unitarias de la lógica sin placa (librería firmware/lib/dux_logic, en el PC)
+pio test -e native
 
 # Subir firmware por puerto USB
 pio run -e esp32dev -t upload
@@ -212,7 +215,7 @@ Este firmware se nutre de la generosidad y el conocimiento compartido por grande
 
 ## 📚 Documentación y Recursos
 
-- [Memoria Técnica del Proyecto](docs/MEMORIA_PROYECTO.md)
+- [Memoria Técnica del Proyecto](doc/decisiones-arquitectura.md)
 - [Esquema de Configuración JSON](docs/wiki/Configuration-Schema.md)
 - [Guía de Compatibilidad de Sincronización](docs/wiki/Sync-Compatibility.md)
 - [Colección de Pruebas Postman](docs/postman/README.md)
@@ -222,4 +225,4 @@ Este firmware se nutre de la generosidad y el conocimiento compartido por grande
 
 ## 📄 Licencia
 
-Este proyecto está licenciado bajo la licencia de código abierto **Apache License 2.0**. Consulta el archivo `LICENSE` para más detalles.
+Este proyecto está licenciado bajo la licencia de código abierto **Apache License 2.0**.

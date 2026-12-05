@@ -3,6 +3,12 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/api/ApiService.cpp
  * Last commit: 1ce6ea9 - 2026-04-28
+ * Version: 1.2.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: API HTTP y por Serie del dispositivo (estado, configuracion, perfiles, efectos,
+ * paletas, sincronizacion, metricas y OpenAPI) y paginas web de configuracion.
+ * Ultimo cambio: T-14 (RF-28) volcado de pixeles del bus solo por Serie (GET
+ * /api/v1/debug/pixels) e insufficient_memory en el enum de ErrorResponse del OpenAPI.
  */
 
 #include "api/ApiService.h"
@@ -16,9 +22,14 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <WiFi.h>
+#include <new>
 #include <time.h>
 
 namespace {
+// Maximo de pixeles del volcado por Serie (T-14, RF-28): temporal de como
+// mucho 300 x 4 B (DA-11).
+constexpr int kDebugPixelsMaxCount = 300;
+
 String buildBootedAtLabel() {
   const time_t now = time(nullptr);
   if (now < 1700000000) {
@@ -193,7 +204,8 @@ ApiService::ApiService(CoreState &state, NetworkConfig &networkConfig, GpioConfi
                        PersistenceSchedulerService &persistenceSchedulerService,
                        EffectPersistenceService &effectPersistenceService,
                        ProfileService &profileService, UserPaletteService &userPaletteService,
-                       WatchdogService &watchdogService, SyncService &syncService)
+                       WatchdogService &watchdogService, SyncService &syncService,
+                       LedDriver &ledDriver)
     : state_(state), networkConfig_(networkConfig), gpioConfig_(gpioConfig),
       microphoneConfig_(microphoneConfig), generalConfig_(debugConfig),
       syncConfig_(syncConfig),
@@ -201,7 +213,128 @@ ApiService::ApiService(CoreState &state, NetworkConfig &networkConfig, GpioConfi
       persistenceSchedulerService_(persistenceSchedulerService),
       effectPersistenceService_(effectPersistenceService),
       profileService_(profileService), userPaletteService_(userPaletteService),
-      watchdogService_(watchdogService), syncService_(syncService), httpServer_(80) {}
+      watchdogService_(watchdogService), syncService_(syncService), ledDriver_(ledDriver),
+      httpServer_(80) {}
+
+// Metricas de render con showCount por salida (T-13, RF-28). El driver no se
+// sincroniza solo: se copian los contadores con el mutex de CoreState tomado
+// (el render de efectos lo retiene durante el frame) y se serializa fuera.
+String ApiService::buildMetricsJson() const {
+  uint32_t showCounts[kMaxLedOutputs] = {};
+  uint8_t showCountLen = 0;
+  if (state_.lock()) {
+    showCountLen = ledDriver_.outputCount();
+    if (showCountLen > kMaxLedOutputs) {
+      showCountLen = kMaxLedOutputs;
+    }
+    for (uint8_t i = 0; i < showCountLen; ++i) {
+      showCounts[i] = ledDriver_.showCount(i);
+    }
+    state_.unlock();
+  }
+  return gRenderMetrics.toJson(showCounts, showCountLen);
+}
+
+// Pone a cero las metricas de render y showCount, como /metrics/reset.
+void ApiService::resetMetrics() {
+  gRenderMetrics.reset();
+  if (state_.lock()) {
+    ledDriver_.resetShowCounts();
+    state_.unlock();
+  }
+}
+
+// Volcado de pixeles del bus, solo por Serie (T-14, RF-28, DA-11).
+// Orden: GET /api/v1/debug/pixels {"output":<i>,"count":<n>}, n de 1 a 300.
+// Respuesta: {"ok":true,"output":<i>,"pixels":[[r,g,b],...]} ([r,g,b,w] si la
+// salida es RGBW), en orden logico de color y tal como esta en el buffer del
+// backend (tras el limite de potencia). Si n supera los pixeles de la salida se
+// devuelven solo los que tiene (P-9). Errores: invalid_payload, invalid_json,
+// invalid_parameter (salida o n fuera de rango, no enteros, o salida que el
+// backend no controla) e insufficient_memory.
+// El temporal se reserva antes de tomar el mutex (si falla, no se toma), se
+// copia con el mutex tomado y se imprime fuera de el: imprimir 300 pixeles a
+// 115200 baudios tarda unos 0,35 s y no debe parar el render.
+void ApiService::printDebugPixels(const String &command) {
+  const int payloadPos = command.indexOf('{');
+  if (payloadPos < 0) {
+    Serial.println(errorResponse("invalid_payload"));
+    return;
+  }
+
+  JsonDocument doc;
+  if (deserializeJson(doc, command.substring(payloadPos))) {
+    Serial.println(errorResponse("invalid_json"));
+    return;
+  }
+
+  JsonVariantConst outputValue = doc["output"];
+  JsonVariantConst countValue = doc["count"];
+  if (!outputValue.is<int>() || !countValue.is<int>()) {
+    Serial.println(errorResponse("invalid_parameter"));
+    return;
+  }
+
+  const int outputArg = outputValue.as<int>();
+  const int countArg = countValue.as<int>();
+  if (outputArg < 0 || outputArg >= static_cast<int>(kMaxLedOutputs) || countArg < 1 ||
+      countArg > kDebugPixelsMaxCount) {
+    Serial.println(errorResponse("invalid_parameter"));
+    return;
+  }
+
+  const uint8_t outputIndex = static_cast<uint8_t>(outputArg);
+  const uint16_t requested = static_cast<uint16_t>(countArg);
+
+  uint32_t *pixels = new (std::nothrow) uint32_t[requested];
+  if (pixels == nullptr) {
+    Serial.println(errorResponse("insufficient_memory"));
+    return;
+  }
+
+  uint16_t copied = 0;
+  bool rgbw = false;
+  if (state_.lock()) {
+    if (outputIndex < ledDriver_.outputCount()) {
+      rgbw = ledDriver_.outputConfig(outputIndex).isRgbw;
+      const uint16_t available = ledDriver_.outputLogicalPixelCount(outputIndex);
+      const uint16_t limit = requested < available ? requested : available;
+      while (copied < limit && ledDriver_.readBusPixel(outputIndex, copied, pixels[copied])) {
+        ++copied;
+      }
+    }
+    state_.unlock();
+  }
+
+  if (copied == 0) {
+    delete[] pixels;
+    Serial.println(errorResponse("invalid_parameter"));
+    return;
+  }
+
+  Serial.print("{\"ok\":true,\"output\":");
+  Serial.print(outputIndex);
+  Serial.print(",\"pixels\":[");
+  for (uint16_t i = 0; i < copied; ++i) {
+    const uint32_t p = pixels[i];
+    if (i > 0) {
+      Serial.print(',');
+    }
+    Serial.print('[');
+    Serial.print((p >> 16) & 0xFF);
+    Serial.print(',');
+    Serial.print((p >> 8) & 0xFF);
+    Serial.print(',');
+    Serial.print(p & 0xFF);
+    if (rgbw) {
+      Serial.print(',');
+      Serial.print((p >> 24) & 0xFF);
+    }
+    Serial.print(']');
+  }
+  Serial.println("]}");
+  delete[] pixels;
+}
 
 void ApiService::begin() {
   setupHttpRoutes();
@@ -221,6 +354,7 @@ void ApiService::begin() {
   Serial.println("[api] ready: POST /api/v1/debug/log | POST /api/v1/marcalog {json|text}");
   Serial.println("[api] ready: GET /api/v1/hardware");
   Serial.println("[api] ready: GET /api/v1/metrics | POST /api/v1/metrics/reset");
+  Serial.println("[api] ready (solo Serie): GET /api/v1/debug/pixels {\"output\":0,\"count\":10}");
   Serial.println("[api] ready: GET /api/v1/release");
   Serial.println("[api] ui: GET / | GET /config | GET /config/network | GET /config/microphone | GET /config/gpio | GET /config/sync | GET /config/palettes | GET /config/debug | GET /config/manual | GET /api | GET /version");
 
@@ -405,13 +539,20 @@ void ApiService::processCommand(const String &command) {
   }
 
   if (command == "GET /api/v1/metrics") {
-    Serial.println(gRenderMetrics.toJson());
+    Serial.println(buildMetricsJson());
     return;
   }
 
   if (command == "POST /api/v1/metrics/reset") {
-    gRenderMetrics.reset();
+    resetMetrics();
     Serial.println("{\"reset\":true}");
+    return;
+  }
+
+  // Solo Serie: no tiene ruta HTTP (T-14, DA-11).
+  if (command == "GET /api/v1/debug/pixels" ||
+      command.startsWith("GET /api/v1/debug/pixels ")) {
+    printDebugPixels(command);
     return;
   }
 
@@ -1116,7 +1257,7 @@ void ApiService::setupHttpRoutes() {
   });
 
   httpServer_.on("/api/v1/metrics/reset", HTTP_POST, [this]() {
-    gRenderMetrics.reset();
+    resetMetrics();
     httpServer_.send(200, "application/json", "{\"ok\":true,\"reset\":true}");
   });
 
@@ -2255,7 +2396,7 @@ void ApiService::handleHttpHardwareRoute() {
 
 void ApiService::handleHttpMetricsRoute() {
   if (httpServer_.method() == HTTP_GET) {
-    httpServer_.send(200, "application/json", gRenderMetrics.toJson());
+    httpServer_.send(200, "application/json", buildMetricsJson());
     return;
   }
 
@@ -2345,6 +2486,27 @@ __attribute__((noinline)) void appendOpenApiStateSchemas(JsonObject schemas) {
   mutationResponse["properties"]["updated"]["type"] = "boolean";
   mutationResponse["properties"]["message"]["type"] = "string";
 
+  // GET /api/v1/metrics (y su orden por Serie). showCount: T-13, RF-28.
+  JsonObject renderMetrics = schemas["RenderMetrics"].to<JsonObject>();
+  renderMetrics["type"] = "object";
+  JsonObject renderMetricsProps = renderMetrics["properties"].to<JsonObject>();
+  renderMetricsProps["fps"]["type"] = "integer";
+  renderMetricsProps["frameTimeAvgUs"]["type"] = "integer";
+  renderMetricsProps["frameTimeMinUs"]["type"] = "integer";
+  renderMetricsProps["frameTimeMaxUs"]["type"] = "integer";
+  renderMetricsProps["frameCount"]["type"] = "integer";
+  renderMetricsProps["heapFreeBytes"]["type"] = "integer";
+  renderMetricsProps["heapMinFreeBytes"]["type"] = "integer";
+  renderMetricsProps["renderStackWords"]["type"] = "integer";
+  renderMetricsProps["uptimeMs"]["type"] = "integer";
+  JsonObject showCountSchema = renderMetricsProps["showCount"].to<JsonObject>();
+  showCountSchema["type"] = "array";
+  showCountSchema["description"] =
+      "Envios reales al bus por salida (indice = salida configurada) desde el arranque o el ultimo POST /api/v1/metrics/reset";
+  showCountSchema["items"]["type"] = "integer";
+  showCountSchema["items"]["format"] = "uint32";
+  showCountSchema["items"]["minimum"] = 0;
+
   JsonObject errorResponse = schemas["ErrorResponse"].to<JsonObject>();
   errorResponse["type"] = "object";
   errorResponse["required"][0] = "error";
@@ -2392,6 +2554,7 @@ __attribute__((noinline)) void appendOpenApiStateSchemas(JsonObject schemas) {
   errorResponse["properties"]["error"]["enum"][39] = "invalid_sync_source_timeout_ms";
   errorResponse["properties"]["error"]["enum"][40] = "invalid_sync_clock_smoothing";
   errorResponse["properties"]["error"]["enum"][41] = "missing_mode";
+  errorResponse["properties"]["error"]["enum"][42] = "insufficient_memory";
 
   JsonObject networkSchema = schemas["NetworkConfig"].to<JsonObject>();
   networkSchema["type"] = "object";
@@ -2897,7 +3060,7 @@ __attribute__((noinline)) void appendOpenApiServicePaths(JsonObject paths) {
   addJsonResponse(diagPath["get"].to<JsonObject>(), 200, "Diagnostico actual", nullptr);
   JsonObject metricsPath = paths["/api/v1/metrics"].to<JsonObject>();
   metricsPath["get"]["summary"] = "Obtener metricas de render";
-  addJsonResponse(metricsPath["get"].to<JsonObject>(), 200, "Metricas actuales", nullptr);
+  addJsonResponse(metricsPath["get"].to<JsonObject>(), 200, "Metricas actuales", "#/components/schemas/RenderMetrics");
   JsonObject metricsResetPath = paths["/api/v1/metrics/reset"].to<JsonObject>();
   metricsResetPath["post"]["summary"] = "Restablecer metricas de render";
   addJsonResponse(metricsResetPath["post"].to<JsonObject>(), 200, "Metricas restablecidas", "#/components/schemas/MutationResponse");
@@ -2974,6 +3137,7 @@ String ApiService::buildOpenApiJson() const {
   serialCommands.add("GET /api/v1/hardware");
   serialCommands.add("GET /api/v1/metrics");
   serialCommands.add("POST /api/v1/metrics/reset");
+  serialCommands.add("GET /api/v1/debug/pixels {\"output\":0,\"count\":10}");
   serialCommands.add("GET /api/v1/release");
 
   String out;

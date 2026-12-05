@@ -3,11 +3,17 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectEngine.h
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.1.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: interfaz base de los motores de efectos (ciclo de vida, reloj sincronizado,
+ * ayudas de color y primitivas 1D).
+ * Ultimo cambio: T-11 (RF-6) los limites por defecto de reactiveGain salen de PixelOps.h.
  */
 
 #pragma once
 
 #include <Arduino.h>
+#include <PixelOps.h>
 
 #include "core/CoreState.h"
 #include "drivers/LedDriver.h"
@@ -39,8 +45,11 @@ protected:
   }
 
   float reactiveAudio01() const;
-  float reactiveGain(float minGain = 0.30f, float maxGain = 1.30f) const;
+  // Ganancia reactiva con los limites del llamador (RN-4); por defecto los de PixelOps.h.
+  float reactiveGain(float minGain = duxlogic::kReactiveGainDefaultMin,
+                     float maxGain = duxlogic::kReactiveGainDefaultMax) const;
 
+  // Escala por brightness / 255; con audio reactivo nunca pasa de ese brillo (RF-6).
   uint32_t scaleColor(uint32_t color, uint8_t brightness) const;
   static uint32_t gradientColor(uint32_t colorA, uint32_t colorB, uint32_t colorC,
                                 uint16_t pixelIndex, uint16_t pixelCount);
@@ -58,6 +67,8 @@ protected:
   static uint32_t lerpColor(uint32_t colorA, uint32_t colorB, float t);
   static uint32_t addColor(uint32_t colorA, uint32_t colorB);
   static uint32_t blendAlpha(uint32_t baseColor, uint32_t overlayColor, uint8_t alpha);
+  // Escala por gain; con audio reactivo la ganancia total se topa en el brillo de CoreState
+  // (state().brightness / 255), despues de todos los factores del efecto (RF-6, RN-4).
   uint32_t scaleColorFloat(uint32_t color, float gain) const;
   // P4: Interpola entre tres colores primarios según el nivel de audio (0→cA, 50%→cB, max→cC).
   uint32_t audioColorShift(uint32_t cA, uint32_t cB, uint32_t cC) const;

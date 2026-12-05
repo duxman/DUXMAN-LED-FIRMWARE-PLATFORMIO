@@ -3,6 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/drivers/LedDriverNeoPixelBus.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: backend NeoPixelBus: crea un bus RMT por salida direccionable, escribe sus pixeles
+ * con el limite de potencia y los envia.
+ * Ultimo cambio: T-14 (RF-28) readBusPixel lee el buffer del bus con GetPixelColor.
  */
 
 #include "drivers/LedDriverNeoPixelBus.h"
@@ -20,6 +25,9 @@ public:
   virtual void fillColor(uint32_t color) = 0;
   virtual void setPixelColor(uint16_t pixelIndex, uint32_t color) = 0;
   virtual void show() = 0;
+  // Volcado (T-14): pixel del buffer del bus en orden logico, 0xWWRRGGBB.
+  // false si pixelIndex queda fuera de ledCount.
+  virtual bool readPixel(uint16_t pixelIndex, uint32_t &wrgb) const = 0;
   // Returns true when the bus is idle (no DMA transfer in progress).
   virtual bool canShow() const { return true; }
 
@@ -131,6 +139,18 @@ public:
     bus_.Show();
   }
 
+  // GetPixelColor devuelve el color en orden logico (la Feature deshace el
+  // orden de cable), tal como esta en el buffer que se envia.
+  bool readPixel(uint16_t pixelIndex, uint32_t &wrgb) const override {
+    if (pixelIndex >= ledCount_) {
+      return false;
+    }
+    const RgbColor c = bus_.GetPixelColor(pixelIndex);
+    wrgb = (static_cast<uint32_t>(c.R) << 16) | (static_cast<uint32_t>(c.G) << 8) |
+           static_cast<uint32_t>(c.B);
+    return true;
+  }
+
 private:
   NeoPixelBus<TFeature, TMethod> bus_;
   uint16_t ledCount_;
@@ -176,6 +196,16 @@ public:
 
   void show() override {
     bus_.Show();
+  }
+
+  bool readPixel(uint16_t pixelIndex, uint32_t &wrgb) const override {
+    if (pixelIndex >= ledCount_) {
+      return false;
+    }
+    const RgbwColor c = bus_.GetPixelColor(pixelIndex);
+    wrgb = (static_cast<uint32_t>(c.W) << 24) | (static_cast<uint32_t>(c.R) << 16) |
+           (static_cast<uint32_t>(c.G) << 8) | static_cast<uint32_t>(c.B);
+    return true;
   }
 
 private:
@@ -365,6 +395,27 @@ bool LedDriverNeoPixelBus::showOutput(uint8_t outputIndex) {
   return true;
 #else
   (void)outputIndex;
+  return false;
+#endif
+}
+
+// Volcado (T-14): lee el buffer del bus NeoPixelBus de la salida. false si el
+// backend no esta inicializado o el bus de esa salida no se creo.
+bool LedDriverNeoPixelBus::readBusPixel(uint8_t outputIndex, uint16_t pixelIndex,
+                                        uint32_t &wrgb) const {
+  if (!initialized_) {
+    return false;
+  }
+
+#if DUX_LED_BACKEND == DUX_LED_BACKEND_NEOPIXELBUS
+  if (outputIndex >= outputCount() || outputs_[outputIndex] == nullptr) {
+    return false;
+  }
+  return static_cast<const NeoOutputBase *>(outputs_[outputIndex])->readPixel(pixelIndex, wrgb);
+#else
+  (void)outputIndex;
+  (void)pixelIndex;
+  (void)wrgb;
   return false;
 #endif
 }

@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/drivers/LedDriverFastLed.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: backend FastLED: controla la salida del pin DUX_LED_PIN con un array CRGB.
+ * Ultimo cambio: T-14 (RF-28) readBusPixel lee el array CRGB que se envia.
  */
 
 #include "drivers/LedDriverFastLed.h"
@@ -130,6 +134,32 @@ bool LedDriverFastLed::showOutput(uint8_t outputIndex) {
   return true;
 #else
   (void)outputIndex;
+  return false;
+#endif
+}
+
+// Volcado (T-14): lee el array CRGB que FastLED envia (orden logico R,G,B;
+// FastLED reordena al enviar). Solo la salida activa (pin DUX_LED_PIN); W = 0
+// porque este backend solo maneja CRGB. false en cualquier otro caso.
+bool LedDriverFastLed::readBusPixel(uint8_t outputIndex, uint16_t pixelIndex,
+                                    uint32_t &wrgb) const {
+  if (!initialized_) {
+    return false;
+  }
+
+#if DUX_LED_BACKEND == DUX_LED_BACKEND_FASTLED
+  if (gFastLedPixels == nullptr || outputIndex != activeOutputIndex_ ||
+      pixelIndex >= activeLedCount_) {
+    return false;
+  }
+  const CRGB &c = gFastLedPixels[pixelIndex];
+  wrgb = (static_cast<uint32_t>(c.r) << 16) | (static_cast<uint32_t>(c.g) << 8) |
+         static_cast<uint32_t>(c.b);
+  return true;
+#else
+  (void)outputIndex;
+  (void)pixelIndex;
+  (void)wrgb;
   return false;
 #endif
 }

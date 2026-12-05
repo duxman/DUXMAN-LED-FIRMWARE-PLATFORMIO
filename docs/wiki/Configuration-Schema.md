@@ -1,6 +1,6 @@
 # Configuration Schema
 
-Version: v0.6.3-alpha
+Version: v1.0.0-beta1
 
 La configuracion persistida se guarda en un unico fichero (`/config.json`) con estas secciones de primer nivel:
 

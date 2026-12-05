@@ -223,8 +223,11 @@ Duplica la plantilla con el nombre de la version y la fecha:
 
 ```powershell
 Copy-Item docs\baseline\BASELINE_CAPTURE_TEMPLATE.md `
-          docs\baseline\BASELINE_v0.4.0_2026-07-29.md
+          docs\baseline\BASELINE_v<version>_<fecha>.md
 ```
+
+Sustituye `<version>` por la de `platformio.ini` (`DUX_FW_VERSION`) y `<fecha>` por
+la del dia de la captura en formato `AAAA-MM-DD`.
 
 Rellena el archivo copiado con todos los datos capturados.
 La plantilla original queda en blanco para futuras capturas.

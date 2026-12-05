@@ -2,6 +2,10 @@
  * duxman-led next
  * Licensed under the Apache License 2.0
  * File: firmware/src/services/RenderMetricsService.cpp
+ * Version: 1.1.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: metricas del loop de render (fps, tiempos de frame, heap, pila) y su JSON.
+ * Ultimo cambio: T-13 (RF-28) toJson serializa la copia de showCount que le pasa el llamador.
  */
 
 #include "services/RenderMetricsService.h"
@@ -80,7 +84,7 @@ void RenderMetricsService::reset() {
   heapMinFreeBytes_ = heapFreeBytes_;
 }
 
-String RenderMetricsService::toJson() const {
+String RenderMetricsService::toJson(const uint32_t *showCounts, uint8_t showCountLen) const {
   JsonDocument doc;
 
   doc["fps"]              = fpsCurrent_;
@@ -92,6 +96,14 @@ String RenderMetricsService::toJson() const {
   doc["heapMinFreeBytes"] = (heapMinFreeBytes_ == UINT32_MAX) ? 0 : heapMinFreeBytes_;
   doc["renderStackWords"] = renderStackWords_;
   doc["uptimeMs"]         = static_cast<uint32_t>(millis());
+
+  // showCount (T-13, RF-28): siempre presente, aunque sea [] si no hay salidas.
+  JsonArray showCountArray = doc["showCount"].to<JsonArray>();
+  if (showCounts != nullptr) {
+    for (uint8_t i = 0; i < showCountLen; ++i) {
+      showCountArray.add(showCounts[i]);
+    }
+  }
 
   String out;
   serializeJson(doc, out);

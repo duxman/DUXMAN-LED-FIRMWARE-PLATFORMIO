@@ -22,10 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Solo los entornos de placa activos en platformio.ini (PQ-6, T-74).
+        # esp32c3supermini y esp32s3 se reponen aqui cuando se reactive su
+        # [env:...] en platformio.ini.
         environment:
-          - esp32c3supermini
           - esp32dev
-          - esp32s3
 
     steps:
       - name: Checkout
@@ -56,7 +57,7 @@ jobs:
           set -euo pipefail
           BUILD_DIR=".pio/build/${{ matrix.environment }}"
           OUT_DIR="dist/${{ matrix.environment }}"
-          VERSION="${GITHUB_REF_NAME}"
+          VERSION="${GITHUB_REF_NAME//\//-}"
 
           mkdir -p "${OUT_DIR}"
 

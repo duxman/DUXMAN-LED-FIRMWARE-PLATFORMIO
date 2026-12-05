@@ -3,9 +3,17 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectEngine.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.1.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: base comun de los motores de efectos (reloj sincronizado, ayudas de color y
+ * primitivas 1D sobre el driver).
+ * Ultimo cambio: T-11 (RF-6, RN-4) scaleColorFloat pasa el brillo elegido a dux_logic para
+ * topar la ganancia reactiva; reactiveGain respeta los limites del llamador.
  */
 
 #include "effects/EffectEngine.h"
+
+#include <PixelOps.h>
 
 namespace {
 struct SynchronizedClockState {
@@ -82,24 +90,12 @@ float EffectEngine::reactiveAudio01() const {
 }
 
 float EffectEngine::reactiveGain(float minGain, float maxGain) const {
-  if (!state_.reactiveToAudio) {
-    return 1.0f;
-  }
-  const float audio = clamp01(reactiveAudio01());
-  // Curva agresiva: hace más visibles las variaciones en niveles bajos/medios.
-  const float shaped = powf(audio, 0.55f);
-  const float tunedMin = min(minGain, 0.20f);
-  const float tunedMax = max(maxGain, 2.40f);
-  return tunedMin + (tunedMax - tunedMin) * shaped;
+  // Curva con los limites del llamador (RN-4; T-11 corrige Z-7): en dux_logic.
+  return duxlogic::reactiveGain(state_.reactiveToAudio, state_.audioLevel, minGain, maxGain);
 }
 
 uint32_t EffectEngine::scaleColor(uint32_t color, uint8_t brightness) const {
-  const float baseGain = static_cast<float>(brightness) / 255.0f;
-  const float gain = clamp01(baseGain * reactiveGain());
-  const uint32_t red = static_cast<uint32_t>(((color >> 16) & 0xFF) * gain);
-  const uint32_t green = static_cast<uint32_t>(((color >> 8) & 0xFF) * gain);
-  const uint32_t blue = static_cast<uint32_t>((color & 0xFF) * gain);
-  return (red << 16) | (green << 8) | blue;
+  return duxlogic::scaleColor(color, brightness, state_.reactiveToAudio, state_.audioLevel);
 }
 
 namespace {
@@ -248,11 +244,9 @@ uint32_t EffectEngine::blendAlpha(uint32_t baseColor, uint32_t overlayColor, uin
 }
 
 uint32_t EffectEngine::scaleColorFloat(uint32_t color, float gain) const {
-  const float g = clamp01(gain * reactiveGain());
-  const uint8_t r = static_cast<uint8_t>(((color >> 16) & 0xFF) * g);
-  const uint8_t gr = static_cast<uint8_t>(((color >> 8)  & 0xFF) * g);
-  const uint8_t b = static_cast<uint8_t>((color & 0xFF)          * g);
-  return (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(gr) << 8) | b;
+  // El tope de RN-4 es el brillo elegido por el usuario, no la ganancia que pide el efecto.
+  return duxlogic::scaleColorFloat(color, gain, state_.brightness, state_.reactiveToAudio,
+                                   state_.audioLevel);
 }
 
 uint32_t EffectEngine::audioColorShift(uint32_t cA, uint32_t cB, uint32_t cC) const {

@@ -8,21 +8,22 @@ Lo que quede sin marcar no se toca. Las tareas ya hechas o descartadas no salen.
 
 ## F0
 
-- [ ] T-01 · Fusionar los documentos históricos en la memoria de decisiones · programador-arduino · depende de: — · bloqueada: documentación: requiere fusión manual de MEMORIA_PROYECTO.md
-- [ ] T-02 · Mover las medidas de la auditoría F0 a baseline · programador-arduino · depende de: — · bloqueada: desarrollo firmware: escala semanal
+- [x] T-01 · Fusionar los documentos históricos en la memoria de decisiones · programador-arduino · depende de: — · bloqueada: no iniciada: T-12 está en curso y solo se admite una tarea en curso
+- [x] T-02 · Mover las medidas de la auditoría F0 a baseline · programador-arduino · depende de: — · bloqueada: no iniciada: T-12 está en curso y solo se admite una tarea en curso
 - [ ] T-03 · Borrar los tres documentos ya migrados · programador-arduino · depende de: T-01, T-02 · bloqueada: desarrollo firmware: escala semanal
-- [ ] T-04 · Corregir la documentación obsoleta de docs/ · programador-arduino · depende de: — · bloqueada: desarrollo firmware: escala semanal
-- [ ] T-05 · Actualizar RELEASE_CHECKLIST al estándar de versión · programador-arduino · depende de: — · bloqueada: desarrollo firmware: escala semanal
-- [x] T-07 · Crear el entorno native con la librería dux_logic · programador-arduino · depende de: T-06 · bloqueada: desarrollo firmware: escala semanal
+- [x] T-04 · Corregir la documentación obsoleta de docs/ · programador-arduino · depende de: — · bloqueada: no iniciada: T-12 está en curso y solo se admite una tarea en curso
+- [ ] T-05 · Actualizar RELEASE_CHECKLIST al estándar de versión · programador-arduino · depende de: T-74 · bloqueada: desarrollo firmware: escala semanal
+- [x] T-07 · Crear el entorno native con la librería dux_logic · programador-arduino · depende de: T-06, T-74 · bloqueada: no iniciada: depende de T-74, y T-12 en curso impide empezar otra
 - [ ] T-08 · Extraer las operaciones de píxel a la librería · programador-arduino · depende de: T-07 · bloqueada: desarrollo firmware: escala semanal
+- [x] T-74 · Dejar la matriz de la CI en esp32dev · programador-arduino · depende de: — · bloqueada: no iniciada: T-12 está en curso y solo se admite una tarea en curso
 
 ## F1
 
 - [ ] T-09 · Sumar con saturación en addPixel · programador-arduino · depende de: T-08 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-10 · Hacer simétrico el blur del lienzo · programador-arduino · depende de: T-09 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-11 · Limitar la ganancia reactiva al brillo elegido · programador-arduino · depende de: T-10 · bloqueada: desarrollo firmware: escala semanal
-- [x] T-12 · Contar los show() por salida en el driver · programador-arduino · depende de: T-06 · bloqueada: desarrollo firmware: escala semanal
-- [x] T-13 · Exponer showCount en las métricas · programador-arduino · depende de: T-12 · bloqueada: desarrollo firmware: escala semanal
+- [x] T-12 · Contar los show() por salida en el driver · programador-arduino · depende de: T-06 · en curso
+- [ ] T-13 · Exponer showCount en las métricas · programador-arduino · depende de: T-12 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-14 · Volcar los píxeles de una salida por Serie · programador-arduino · depende de: T-12 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-15 · Llamar a show() una sola vez por ciclo · programador-arduino · depende de: T-12, T-14 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-16 · Guardar el frame sin límite de potencia · programador-arduino · depende de: T-14, T-15 · bloqueada: desarrollo firmware: escala semanal
@@ -30,7 +31,7 @@ Lo que quede sin marcar no se toca. Las tareas ya hechas o descartadas no salen.
 - [ ] T-19 · Proteger los buffers del streaming al redimensionarlos · programador-arduino · depende de: T-06 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-20 · Publicar el render externo como booleano atómico · programador-arduino · depende de: T-19 · bloqueada: desarrollo firmware: escala semanal
 - [ ] T-21 · Medir el rendimiento de la entrega 1 · programador-arduino · depende de: T-11, T-13, T-16, T-17, T-20 · bloqueada: desarrollo firmware: escala semanal
-- [ ] T-22 · Preparar la liberación de la entrega 1 · programador-arduino · depende de: T-21 · bloqueada: desarrollo firmware: escala semanal
+- [ ] T-22 · Preparar la liberación de la entrega 1 · programador-arduino · depende de: T-21, T-74 · bloqueada: desarrollo firmware: escala semanal
 
 ## F2
 

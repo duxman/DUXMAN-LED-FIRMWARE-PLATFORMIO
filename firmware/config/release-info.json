@@ -58,10 +58,9 @@
       "Triple Chase, Gradient Meteor, Scanning Pulse, Trig Ribbon",
       "Lava Flow, Polar Ice, Stellar Twinkle, Random Color Pop, Bouncing Physics",
       "PaletteRegistry with curated 3-color presets and style tags",
-      "Palette recommendations and validation guide in docs/palettes.md",
+      "Palette recommendations and validation guide in docs/wiki/Palettes.md",
       "Sync configuration UI at /config/sync with runtime telemetry and auto-refresh",
-      "Sync API console at /api/config/sync and lightweight endpoint /api/v1/sync/connected",
-      "Manual validation document wiki/Development/Sync-Test-Plan.md for S1-S6"
+      "Sync API console at /api/config/sync and lightweight endpoint /api/v1/sync/connected"
     ],
     "improved": [
       "API response time (non-blocking persistence)",

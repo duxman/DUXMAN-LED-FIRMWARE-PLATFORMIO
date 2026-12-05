@@ -58,7 +58,7 @@ Este repositorio tiene instalados los dos modos a la vez. **La sesión principal
 
 - Memoria de decisiones: `doc/decisiones-arquitectura.md` (cámbialo si el proyecto usa otra).
 - Lenguajes: <Java, Python, firmware…>.
-- Orden de Python en este equipo: `python.exe`. Úsala en las órdenes que propongas.
+- Orden de Python en este equipo: `py -3`. Úsala en las órdenes que propongas.
 
 ## Arnés
 

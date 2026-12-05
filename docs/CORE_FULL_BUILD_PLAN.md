@@ -289,6 +289,11 @@ Los errores deberian seguir una forma comun:
 }
 ```
 
+> **Discrepancia conocida:** este formato estructurado
+> `error:{code,field,message}` no esta implementado. El firmware devuelve hoy
+> `{"ok":false,"error":"<codigo>"}`, con el codigo como cadena y sin `field`
+> ni `message` (ver `docs/wiki/API-v1.md`, «Respuestas y errores»).
+
 ### Codigos HTTP minimos
 
 | Codigo | Uso |
@@ -410,7 +415,7 @@ Capturar el comportamiento actual antes de modificar la arquitectura.
 
 - Fecha inicio: 2026-09-16
 - Fecha cierre:
-- Documento: [CORE_FULL_F0_AUDIT.md](CORE_FULL_F0_AUDIT.md)
+- Documento: [MEDIDAS-CORE-FULL-F0.md](baseline/MEDIDAS-CORE-FULL-F0.md)
 - Notas: auditoria funcional completada. Se midieron los tres firmware y la imagen LittleFS. Queda pendiente la RAM runtime y confirmar la linea estatica de RAM de S3.
 
 ## F1 - Contrato API completo

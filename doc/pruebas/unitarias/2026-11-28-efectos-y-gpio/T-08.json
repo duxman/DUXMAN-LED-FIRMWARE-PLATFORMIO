@@ -1,0 +1,33 @@
+{
+  "tarea": "T-08",
+  "documento": "doc/tareas/2026-11-28-efectos-y-gpio.md",
+  "rojo": {
+    "fecha": "2026-12-01T07:59:49",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 1,
+    "revision": "hecha",
+    "pruebas": [
+      {
+        "ruta": "firmware/test/test_pixel_ops/test_main.cpp",
+        "sha256": "add0ef835da3ab14e5df29be32363df61ba5f79bdf67a21c0aa659dc961a1da9"
+      }
+    ],
+    "salida": "tive_does_not_inherit_board_framework\t[PASSED]\nfirmware\\test\\test_native_smoke\\test_main.cpp:41: test_native_uses_board_cpp_standard\t[PASSED]\n------------- native:test_native_smoke [PASSED] Took 0.97 seconds -------------\n\nProcessing test_pixel_ops in native environment\n--------------------------------------------------------------------------------\nBuilding...\n\nfirmware\\test\\test_pixel_ops\\test_main.cpp:30:10: fatal error: PixelOps.h: No such file or directory\n\n******************************************************************\n* Looking for PixelOps.h dependency? Check our library registry!\n*\n* CLI  > platformio lib search \"header:PixelOps.h\"\n* Web  > https://registry.platformio.org/search?q=header:PixelOps.h\n*\n******************************************************************\n\n   30 | #include <PixelOps.h>\n      |          ^~~~~~~~~~~~\ncompilation terminated.\n*** [.pio\\build\\native\\test\\test_pixel_ops\\test_main.o] Error 1\nBuilding stage has failed, see errors above. Use `pio test -vvv` option to enable verbose output.\n-------------- native:test_pixel_ops [ERRORED] Took 0.94 seconds --------------\n=================================== SUMMARY ===================================\nEnvironment    Test               Status    Duration\n-------------  -----------------  --------  ------------\nnative         test_native_smoke  PASSED    00:00:00.972\nnative         test_pixel_ops     ERRORED   00:00:00.936\n================== 4 test cases: 3 succeeded in 00:00:01.908 ==================\n"
+  },
+  "verde": {
+    "fecha": "2026-12-01T10:14:00",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 0,
+    "pruebas_intactas": true
+  }
+}

@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/api/ApiService.h
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.2.0
+ * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Funcion: declaracion del servicio de API HTTP y por Serie y de sus dependencias inyectadas.
+ * Ultimo cambio: T-14 (RF-28) orden solo por Serie GET /api/v1/debug/pixels (printDebugPixels).
  */
 
 #pragma once
@@ -14,6 +18,7 @@
 #include "core/Config.h"
 #include "core/HardwareInfo.h"
 #include "core/ReleaseInfo.h"
+#include "drivers/LedDriver.h"
 #include "services/EffectPersistenceService.h"
 #include "services/PersistenceSchedulerService.h"
 #include "services/ProfileService.h"
@@ -33,7 +38,8 @@ public:
              PersistenceSchedulerService &persistenceSchedulerService,
              EffectPersistenceService &effectPersistenceService,
              ProfileService &profileService, UserPaletteService &userPaletteService,
-             WatchdogService &watchdogService, SyncService &syncService);
+             WatchdogService &watchdogService, SyncService &syncService,
+             LedDriver &ledDriver);
 
   void begin();
   void handle();
@@ -53,6 +59,10 @@ private:
   UserPaletteService &userPaletteService_;
   WatchdogService &watchdogService_;
   SyncService &syncService_;
+  // Driver LED (C-6), inyectado desde main.cpp (T-13). Solo se usa con el
+  // mutex de CoreState tomado: showCount (T-13) y volcado de pixeles del bus
+  // con readBusPixel (T-14).
+  LedDriver &ledDriver_;
   String commandBuffer_;
   WebServer httpServer_;
 
@@ -73,6 +83,14 @@ private:
   void handleHttpConfigAllRoute();
   void handleHttpHardwareRoute();
   void handleHttpMetricsRoute();
+  // /metrics y /metrics/reset (HTTP y Serie): copian o ponen a cero showCount
+  // del driver con el mutex de CoreState tomado (T-13, RF-28).
+  String buildMetricsJson() const;
+  void resetMetrics();
+  // Orden solo por Serie GET /api/v1/debug/pixels {"output":i,"count":n}
+  // (T-14, RF-28, DA-11): copia con el mutex los n primeros pixeles del bus
+  // de la salida (readBusPixel) e imprime fuera de el. No se registra en HTTP.
+  void printDebugPixels(const String &command);
   // Rutas de perfiles (cobertura completa de configuración)
   void handleHttpProfilesRoute();
   void handleHttpProfilesSaveRoute();

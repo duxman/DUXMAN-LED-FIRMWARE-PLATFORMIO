@@ -18,6 +18,9 @@ NeoPixelBus (DMA/I2S/RMT). FastLED esta disponible como alternativo en tiempo de
 **¿Puedo controlar el dispositivo por red y por Serial?**
 Si, la API es identica en HTTP (`/api/v1/`) y en comandos Serial.
 
+> **Discrepancia conocida:** por Serial no se devuelven los errores de
+> validacion que si devuelve HTTP (`400` con `invalid_parameter`).
+
 **¿Como funciona la sincronizacion multi-nodo?**
 El stack S1-S6 esta completado: DDP, E1.31, cluster sync, reloj de fase compartido y telemetria runtime. Ver [Architecture](./Architecture) para detalles.
 

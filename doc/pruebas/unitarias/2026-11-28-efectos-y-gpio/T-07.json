@@ -1,0 +1,45 @@
+{
+  "tarea": "T-07",
+  "documento": "doc/tareas/2026-11-28-efectos-y-gpio.md",
+  "rojo": {
+    "fecha": "2026-11-30T07:36:40",
+    "orden": [
+      "py",
+      "-3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "pruebas/funcionales/t07-entorno-native",
+      "-v"
+    ],
+    "codigo": 1,
+    "revision": "hecha",
+    "pruebas": [
+      {
+        "ruta": "firmware/test/test_native_smoke/test_main.cpp",
+        "sha256": "d5fc0f073738daf9451514c55b8bbbc02aa35310d697fd5e3e00f098ee92486d"
+      },
+      {
+        "ruta": "pruebas/funcionales/t07-entorno-native/test_t07_entorno_native.py",
+        "sha256": "1cdd600e1f19ba44ba7256760c2c4f18c17817ac23fec45399c87fa4ec5096f7"
+      }
+    ],
+    "salida": "      ~~~~~~~~~~~^^\n  File \"f:\\desarrollo\\DUXMAN-LED-FIRMWARE-PLATFORMIO\\pruebas\\funcionales\\t07-entorno-native\\test_t07_entorno_native.py\", line 132, in native\n    self.assertTrue(self.ini.has_section(\"env:native\"), \"platformio.ini no define [env:native]\")\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true : platformio.ini no define [env:native]\n\n======================================================================\nFAIL: test_native_uses_board_std (test_t07_entorno_native.PlatformioIniTest.test_native_uses_board_std)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"f:\\desarrollo\\DUXMAN-LED-FIRMWARE-PLATFORMIO\\pruebas\\funcionales\\t07-entorno-native\\test_t07_entorno_native.py\", line 159, in test_native_uses_board_std\n    flags = \" \".join(self.native().get(\"build_flags\", [])).split()\n                     ~~~~~~~~~~~^^\n  File \"f:\\desarrollo\\DUXMAN-LED-FIRMWARE-PLATFORMIO\\pruebas\\funcionales\\t07-entorno-native\\test_t07_entorno_native.py\", line 132, in native\n    self.assertTrue(self.ini.has_section(\"env:native\"), \"platformio.ini no define [env:native]\")\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true : platformio.ini no define [env:native]\n\n----------------------------------------------------------------------\nRan 15 tests in 0.014s\n\nFAILED (failures=10)\n"
+  },
+  "verde": {
+    "fecha": "2026-11-30T21:55:58",
+    "orden": [
+      "py",
+      "-3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "pruebas/funcionales/t07-entorno-native",
+      "-v"
+    ],
+    "codigo": 0,
+    "pruebas_intactas": true
+  }
+}

@@ -1,0 +1,1978 @@
+{
+  "meta": {
+    "suite": "Efectos, driver LED y validación GPIO",
+    "plan": "doc/pruebas/2026-11-29-efectos-y-gpio/plan.md",
+    "fecha": "2026-12-01T10:32:44",
+    "entorno": "esp32dev",
+    "version": "b906df7",
+    "ejecutado_por": "duxma",
+    "interactivo": false,
+    "veredicto": "no apto",
+    "hasta_fase": "F0",
+    "nivel": "fase",
+    "avisos": []
+  },
+  "resultados": [
+    {
+      "id": "PF-01",
+      "caso": "Compilan esp32dev y los entornos de RNF-6 activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "pasa",
+      "motivo": "",
+      "pasos": [
+        "✔ esp32dev está activo en platformio.ini",
+        "ejecuto: C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe run -e esp32dev",
+        "✔ compila esp32dev"
+      ],
+      "evidencias": [
+        "no exigidos por no estar activos: ['esp32c3supermini', 'esp32s3', 'esp32c3supermini_fastled', 'esp32c3supermini_digital']",
+        "$ C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe run -e esp32dev\n(código 0)\nProcessing esp32dev (board: esp32dev; platform: espressif32@6.9.0; framework: arduino)\n--------------------------------------------------------------------------------\nVerbose mode can be enabled via `-v, --verbose` option\nCONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html\nPLATFORM: Espressif 32 (6.9.0) > Espressif ESP32 Dev Module\nHARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash\nDEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)\nPACKAGES: \n - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b \n - tool-esptoolpy @ 1.40501.0 (4.5.1) \n - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5\nLDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf\nLDF Modes: Finder ~ chain, Compatibility ~ soft\nFound 36 compatible libraries\nScanning dependencies...\nDependency Graph\n|-- ArduinoJson @ 7.4.3\n|-- NeoPixelBus @ 2.8.4\n|-- LittleFS @ 2.0.0\n|-- WiFi @ 2.0.0\n|-- dux_logic @ 0.1.0\n|-- ESPmDNS @ 2.0.0\n|-- WebServer @ 2.0.0\nBuilding in release mode\nCompiling .pio\\build\\esp32dev\\src\\effects\\EffectCanvas1D.cpp.o\nCompiling .pio\\build\\esp32dev\\src\\effects\\EffectEngine.cpp.o\nCompiling .pio\\build\\esp32dev\\libec5\\dux_logic\\PixelOps.cpp.o\nRetrieving maximum program size .pio\\build\\esp32dev\\firmware.elf\nChecking size .pio\\build\\esp32dev\\firmware.elf\nAdvanced Memory Usage is available via \"PlatformIO Home > Project Inspect\"\nRAM:   [==        ]  18.3% (used 59996 bytes from 327680 bytes)\nFlash: [====      ]  43.8% (used 1376653 bytes from 3145728 bytes)\n========================= [SUCCESS] Took 8.69 seconds =========================\n\nEnvironment    Status    Duration\n-------------  --------  ------------\nesp32dev       SUCCESS   00:00:08.689\n========================= 1 succeeded in 00:00:08.689 =========================\n"
+      ],
+      "observaciones": [],
+      "duracion_s": 9.23,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-02",
+      "caso": "Un entorno inexistente y un enlace roto sintético se rechazan con claridad",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "pasa",
+      "motivo": "",
+      "pasos": [
+        "ejecuto: C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe run -e noexiste",
+        "✔ sin fallo interno no controlado",
+        "✔ pio rechaza un entorno que no existe",
+        "✔ explica el error (no sale en silencio)",
+        "✔ el verificador de enlaces detecta un enlace roto"
+      ],
+      "evidencias": [
+        "$ C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe run -e noexiste\n(código 1)\nUnknownEnvNamesError: Unknown environment names 'noexiste'. Valid names are 'native, esp32dev'\n"
+      ],
+      "observaciones": [],
+      "duracion_s": 1.15,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-03",
+      "caso": "pio test -e native ejecuta pruebas y todas pasan",
+      "requisitos": [
+        "RF-30"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "pasa",
+      "motivo": "",
+      "pasos": [
+        "ejecuto: C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe test -e native",
+        "✔ sin fallo interno no controlado",
+        "✔ el entorno native ejecuta al menos una prueba",
+        "✔ todas las pruebas pasan"
+      ],
+      "evidencias": [
+        "$ C:\\Users\\duxma\\.platformio\\penv\\Scripts\\pio.exe test -e native\n(código 0)\nVerbosity level can be increased via `-v, -vv, or -vvv` option\nCollected 2 tests\n\nProcessing test_native_smoke in native environment\n--------------------------------------------------------------------------------\nBuilding...\nTesting...\nfirmware\\test\\test_native_smoke\\test_main.cpp:39: test_dux_logic_compiles_and_links_in_native\t[PASSED]\nfirmware\\test\\test_native_smoke\\test_main.cpp:40: test_native_does_not_inherit_board_framework\t[PASSED]\nfirmware\\test\\test_native_smoke\\test_main.cpp:41: test_native_uses_board_cpp_standard\t[PASSED]\n------------- native:test_native_smoke [PASSED] Took 1.56 seconds -------------\n\nProcessing test_pixel_ops in native environment\n--------------------------------------------------------------------------------\nBuilding...\nTesting...\nfirmware\\test\\test_pixel_ops\\test_main.cpp:512: test_add_200_plus_100_wraps_to_44\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:513: test_add_100_plus_100_is_200\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:514: test_add_table_at_limits_0_127_128_255\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:515: test_add_channels_are_independent\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:516: test_add_has_no_carry_between_channels\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:517: test_add_clears_high_byte\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:518: test_add_every_pair_of_channel_values_is_modulo_256\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:520: test_clear_writes_exact_color_and_only_count_pixels\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:521: test_clear_stores_color_as_received_including_high_byte\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:522: test_clear_with_zero_count_or_null_does_nothing\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:524: test_fade_table_of_amounts\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:525: test_fade_treats_each_pixel_independently …(recortado)"
+      ],
+      "observaciones": [],
+      "duracion_s": 3.56,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-04",
+      "caso": "Enlaces de docs/ resueltos y sin referencias a los tres documentos borrados",
+      "requisitos": [
+        "F0-DOC"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "falla",
+      "motivo": "sin enlaces rotos (1) — obtenido: ['README.md → LICENSE']",
+      "pasos": [
+        "✔ docs/MEMORIA_PROYECTO.md ya no existe",
+        "✔ docs/CONTEXT_TRANSFER_FROM_MONOREPO.md ya no existe",
+        "✔ docs/CORE_FULL_F0_AUDIT.md ya no existe"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.01,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-05",
+      "caso": "Baseline de las cinco escenas presente",
+      "requisitos": [
+        "RNF-1",
+        "RNF-4"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "pasa",
+      "motivo": "",
+      "pasos": [
+        "✔ existe docs/baseline/BASELINE_v<versión>_<fecha>.md",
+        "✔ el baseline recoge lava_flow",
+        "✔ el baseline recoge triple_chase",
+        "✔ el baseline recoge audio_neon_eq",
+        "✔ el baseline recoge polar_ice",
+        "✔ el baseline recoge trig_ribbon",
+        "✔ el baseline recoge fps",
+        "✔ el baseline recoge frameTimeAvgUs",
+        "✔ el baseline recoge heapMinFreeBytes",
+        "✔ el baseline recoge renderStackWords",
+        "✔ test-scenes.json incluye polar_ice y trig_ribbon"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-116",
+      "caso": "Matriz de la CI: solo los entornos de placa activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "pasa",
+      "motivo": "",
+      "pasos": [
+        "✔ el lector de la matriz detecta entornos de más (comprobación del propio caso)",
+        "✔ esp32dev está activo en platformio.ini",
+        "✔ la matriz son los entornos de placa activos, sin repetidos, sin native, depuración ni variantes de backend (DT-16)",
+        "✔ la matriz no añade entornos con include:",
+        "✔ un comentario dice que esp32c3supermini se repone al reactivarlo (T-74)",
+        "✔ un comentario dice que esp32s3 se repone al reactivarlo (T-74)",
+        "✔ el job compila el entorno de la matriz"
+      ],
+      "evidencias": [
+        "matriz=['esp32dev'] · activos en platformio.ini=['esp32dev', 'native']"
+      ],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-06",
+      "caso": "showCount por salida y reset a cero",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-07",
+      "caso": "Un show() por ciclo y salida",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-08",
+      "caso": "Durante una transición, como mucho un show() por ciclo",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-09",
+      "caso": "Volcado de un Fijo naranja en orden lógico",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-10",
+      "caso": "debug/pixels con parámetros inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-11",
+      "caso": "debug/pixels en los límites de count",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-12",
+      "caso": "Tramas hostiles por Serie",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-13",
+      "caso": "Los 22 efectos dan un volcado no vacío",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-14",
+      "caso": "Efecto inexistente",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-15",
+      "caso": "Ganancia reactiva nunca por encima del brillo elegido",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-16",
+      "caso": "Brillo en los límites",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-17",
+      "caso": "Brillo con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-18",
+      "caso": "Brillo con números hostiles",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-19",
+      "caso": "Transición fade sin doble límite de potencia",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-20",
+      "caso": "Transición wipe: cada píxel es origen o destino",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-21",
+      "caso": "effectTransitionMs en los límites",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-22",
+      "caso": "effectTransitionMs con tipos inválidos",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-23",
+      "caso": "effectTransitionMs con números hostiles",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-24",
+      "caso": "effectTransitionStyle inválido",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-25",
+      "caso": "Colores inválidos",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-26",
+      "caso": "Colores con textos hostiles",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-27",
+      "caso": "Cuerpos JSON inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-28",
+      "caso": "JSON hostiles contra PATCH /state",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-29",
+      "caso": "Cuerpos grandes",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-30",
+      "caso": "Ráfaga de cambios de efecto con transición",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-31",
+      "caso": "Suma saturada en el cruce de dos luces (UAT-3)",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-32",
+      "caso": "Blur simétrico (UAT-4)",
+      "requisitos": [
+        "RF-4"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-33",
+      "caso": "Con música y brillo 30 nada supera 30 (UAT-6)",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-34",
+      "caso": "La cuarta salida de Audio Spectrum se dibuja (UAT-9)",
+      "requisitos": [
+        "RF-9"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-35",
+      "caso": "reactiveToAudio con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-36",
+      "caso": "[Informativo] 30 s de DDP con reconfiguración de ledCount por segundo (UAT-1, limitación conocida)",
+      "requisitos": [
+        "RF-1"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-37",
+      "caso": "fftSize válidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-38",
+      "caso": "fftSize inválidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-39",
+      "caso": "fftSize en el borde del conjunto",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-40",
+      "caso": "Regresión de contrato: tools/test-api.py",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-41",
+      "caso": "Cinco escenas del baseline dentro de los límites",
+      "requisitos": [
+        "RNF-1",
+        "RNF-3",
+        "RNF-4"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-42",
+      "caso": "Lava Flow 10 minutos sin fuga de heap",
+      "requisitos": [
+        "RNF-5"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-43",
+      "caso": "Pin válido y desactivación con -1",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-44",
+      "caso": "Pines de flash, inexistentes y de solo entrada",
+      "requisitos": [
+        "RF-15",
+        "RF-16",
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-45",
+      "caso": "Pin en los límites",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-46",
+      "caso": "Pin con valores hostiles",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-47",
+      "caso": "Pines de arranque aceptados con aviso",
+      "requisitos": [
+        "RF-17"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-48",
+      "caso": "Más de cuatro salidas",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-49",
+      "caso": "Número de salidas en los límites",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-50",
+      "caso": "outputs con forma hostil",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-51",
+      "caso": "Choque entre salida LED y pines del micrófono",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-52",
+      "caso": "Intercambio válido de pines por perfil (5 ↔ 4)",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-53",
+      "caso": "Pines del micrófono en los límites (micrófono activo)",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-54",
+      "caso": "Pines del micrófono con valores hostiles",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-55",
+      "caso": "Pines del micrófono solo se validan con él activo",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-56",
+      "caso": "PATCH del micrófono de fábrica conserva Gledopto y sobrevive al reinicio",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-57",
+      "caso": "Choque del sensor de temperatura con una salida LED",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-58",
+      "caso": "temperatureSensorPin en los límites",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-59",
+      "caso": "temperatureSensorPin con valores hostiles",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-60",
+      "caso": "Booleanos de activación con tipos inválidos",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-61",
+      "caso": "Secuencia de presupuesto de LEDs (UAT-20)",
+      "requisitos": [
+        "RF-20",
+        "RNF-3"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-62",
+      "caso": "ledCount en los límites",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-63",
+      "caso": "ledCount con valores hostiles",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-64",
+      "caso": "Configuración que supera el presupuesto",
+      "requisitos": [
+        "RF-20",
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-65",
+      "caso": "Formato de errores, avisos y OpenAPI",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-66",
+      "caso": "heapLargestBlockBytes",
+      "requisitos": [
+        "RF-34"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-67",
+      "caso": "configRejectedCount",
+      "requisitos": [
+        "RF-33"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-68",
+      "caso": "Perfiles que no validan",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-69",
+      "caso": "Perfiles hostiles",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-70",
+      "caso": "Importación con configuración inválida",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-71",
+      "caso": "Importación con JSON hostil",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-72",
+      "caso": "Arranque con una de tres salidas inválida",
+      "requisitos": [
+        "RF-31",
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-73",
+      "caso": "Arranque con gpio que solo supera el presupuesto",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-74",
+      "caso": "Arranque con cinco salidas",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-75",
+      "caso": "Arranque con dos salidas en el mismo pin",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-76",
+      "caso": "Arranque con el perfil de arranque inválido",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-77",
+      "caso": "Arranque limpio: bootWarnings vacío",
+      "requisitos": [
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-78",
+      "caso": "Más de ocho avisos de arranque: solo los 8 primeros",
+      "requisitos": [
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-79",
+      "caso": "Arranque con config.json hostil",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-80",
+      "caso": "Fuzzing de PATCH /config/gpio",
+      "requisitos": [
+        "RF-15",
+        "RF-19",
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-81",
+      "caso": "50 ciclos de reconfiguración en 60 min (RNF-8)",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-82",
+      "caso": "Bandera de escena determinista (DUX_DEBUG)",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-83",
+      "caso": "debug/scene con valores inválidos",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-84",
+      "caso": "En la compilación normal la orden no existe",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-85",
+      "caso": "Golden de los 13 efectos (brillo 30, 120 y 255)",
+      "requisitos": [
+        "RF-36",
+        "RF-12"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-86",
+      "caso": "El golden detecta un byte cambiado",
+      "requisitos": [
+        "RF-36"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-87",
+      "caso": "Salida al bus = fórmula de RN-3, byte a byte",
+      "requisitos": [
+        "RF-5",
+        "RF-10"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-88",
+      "caso": "Barrido de brillo: no decreciente y extremos exactos",
+      "requisitos": [
+        "RF-10"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-89",
+      "caso": "Estelas: sin píxeles fijos y con cola degradada (UAT-2)",
+      "requisitos": [
+        "RF-2"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-90",
+      "caso": "Fijo 10 s: solo el refresco de 1000 ms",
+      "requisitos": [
+        "RF-13"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-91",
+      "caso": "60 cambios mínimos se reflejan en ≤ 1000 ms",
+      "requisitos": [
+        "RF-13"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-92",
+      "caso": "Streaming: brillo una sola vez y sin gamma (UAT-29)",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-93",
+      "caso": "Streaming con 1, ledCount y 1500 píxeles",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-94",
+      "caso": "Paquetes DDP inválidos",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-95",
+      "caso": "Fuzzing de paquetes UDP",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-96",
+      "caso": "[Informativo] Frame DDP de otro tamaño (P-2)",
+      "requisitos": [
+        "RF-1"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-97",
+      "caso": "La documentación no promete FFT (UAT-38)",
+      "requisitos": [
+        "RF-37",
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-98",
+      "caso": "El código de efectos no lee s.brightness, no reserva canvas ni usa new/malloc",
+      "requisitos": [
+        "RF-1",
+        "RF-10",
+        "RF-14"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-99",
+      "caso": "Reconfiguraciones rápidas de ledCount con un efecto en marcha",
+      "requisitos": [
+        "RF-1",
+        "RF-14"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-100",
+      "caso": "Mediciones de la puerta de R2",
+      "requisitos": [
+        "RF-11",
+        "RNF-1",
+        "RNF-2"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-101",
+      "caso": "Gamma 2,2 aceptada a la vista (UAT-5)",
+      "requisitos": [
+        "RF-5"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-102",
+      "caso": "UAT de la entrega 1",
+      "requisitos": [
+        "RF-3",
+        "RF-4",
+        "RF-6",
+        "RF-7",
+        "RF-8",
+        "RF-9",
+        "RF-28"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F1, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1"
+    },
+    {
+      "id": "PF-103",
+      "caso": "UAT de la entrega 2",
+      "requisitos": [
+        "RF-15",
+        "RF-16",
+        "RF-17",
+        "RF-18",
+        "RF-19",
+        "RF-20",
+        "RF-21",
+        "RF-27",
+        "RF-31",
+        "RF-32",
+        "RF-33",
+        "RF-34"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F2, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2"
+    },
+    {
+      "id": "PF-104",
+      "caso": "UAT de la entrega 3",
+      "requisitos": [
+        "RF-1",
+        "RF-2",
+        "RF-5",
+        "RF-10",
+        "RF-11",
+        "RF-12",
+        "RF-13",
+        "RF-14",
+        "RF-29",
+        "RF-35",
+        "RF-36"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F3, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3"
+    },
+    {
+      "id": "PF-105",
+      "caso": "G6 invertir sentido",
+      "requisitos": [
+        "RF-22"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-106",
+      "caso": "G6 desplazamiento de inicio",
+      "requisitos": [
+        "RF-23"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-107",
+      "caso": "G6 brillo propio",
+      "requisitos": [
+        "RF-24"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-108",
+      "caso": "G6 espejo con ledCount par e impar",
+      "requisitos": [
+        "RF-25"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-109",
+      "caso": "G6 las ocho combinaciones",
+      "requisitos": [
+        "RF-22",
+        "RF-23",
+        "RF-25"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-110",
+      "caso": "Opciones G6 en los límites",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-111",
+      "caso": "Opciones G6 con tipos inválidos",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-112",
+      "caso": "Opciones G6 con valores hostiles",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-113",
+      "caso": "Perfil antiguo con neutros y persistencia de las opciones",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-114",
+      "caso": "Bajar ledCount por debajo de un offset ya fijado",
+      "requisitos": [
+        "RF-23"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    },
+    {
+      "id": "PF-115",
+      "caso": "UAT de G6",
+      "requisitos": [
+        "RF-22",
+        "RF-23",
+        "RF-24",
+        "RF-25",
+        "RF-26"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "fuera de ámbito",
+      "motivo": "pertenece a F4, posterior a F0",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4"
+    }
+  ]
+}

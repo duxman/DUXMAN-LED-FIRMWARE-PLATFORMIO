@@ -1,4 +1,4 @@
-<!-- GENERADO por tools/estado.py el 2026-11-29 16:32. No editar: se regenera desde los documentos. -->
+<!-- GENERADO por tools/estado.py el 2026-12-02 14:29. No editar: se regenera desde los documentos. -->
 
 # Estado del proyecto
 
@@ -7,22 +7,11 @@
 ### Tareas: Efectos, driver LED y validación GPIO (tres entregas)
 
 - **Documento:** `doc/tareas/2026-11-28-efectos-y-gpio.md` · cuestionado
-- **Fase actual:** F0 · Preparar: unificar `docs/`, medir el baseline en ESP32 DevKit, crear el entorno `native` y extraer la lógica de píxel con su caracterización (1 de 8 tareas hechas)
-- **Próxima entrega (UAT):** al cerrar F1 — antes falta 1 fase
-- **Siguiente tarea:** ninguna ejecutable; revisa bloqueos o cierra la fase
-- **Bloqueada:** T-01 · documentación: requiere fusión manual de MEMORIA_PROYECTO.md
-- **Bloqueada:** T-02 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-03 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-04 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-05 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-07 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-08 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-09 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-10 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-11 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-12 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-13 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-14 · desarrollo firmware: escala semanal
+- **Fase actual:** F1 · Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) (4 de 14 tareas hechas)
+- **Próxima entrega (UAT):** al cerrar F1 — es la fase actual
+- **En marcha:** T-13 · Exponer showCount en las métricas · por verificar
+- **En marcha:** T-14 · Volcar los píxeles de una salida por Serie · por verificar
+- **En marcha:** T-75 · Quitar la barra del nombre del zip en la CI · por verificar
 - **Bloqueada:** T-15 · desarrollo firmware: escala semanal
 - **Bloqueada:** T-16 · desarrollo firmware: escala semanal
 - **Bloqueada:** T-17 · desarrollo firmware: escala semanal
@@ -84,8 +73,8 @@
 
 | Fase | Objetivo | Tareas hechas | Entregable | Estado |
 |---|---|---|---|---|
-| F0 | Preparar: unificar `docs/`, medir el baseline en ESP32 DevKit, crear el entorno `native` y extraer la lógica de píxel con su caracterización | 1/8 | no | pendiente |
-| F1 | Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) | 0/13 | sí | pendiente |
+| F0 | Preparar: unificar `docs/`, medir el baseline en ESP32 DevKit, crear el entorno `native`, extraer la lógica de píxel con su caracterización y dejar la matriz de la CI en `esp32dev` | 9/9 | no | cerrada |
+| F1 | Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) | 4/14 | sí | pendiente |
 | F2 | Entrega 2 · Validación del ESP32 | 0/21 | sí | pendiente |
 | F3 | Entrega 3 · Render interno | 0/24 | sí | pendiente |
 | F4 | G6 · Opciones por salida (cortable) | 0/5 | sí | pendiente |
@@ -101,7 +90,7 @@
 
 ## Última prueba funcional
 
-Ninguna todavía.
+Efectos, driver LED y validación GPIO · 2026-12-01T11:26:02 · hasta F0 · nivel fase · **apto** · `doc/pruebas/2026-11-29-efectos-y-gpio/resultados-2026-12-01-112602.json`
 
 ## Diseño de código existente
 

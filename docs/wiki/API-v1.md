@@ -1,6 +1,6 @@
 # API REST v1
 
-Version del firmware: v0.6.3-alpha
+Version del firmware: v1.0.0-beta1
 Base HTTP: `/api/v1`
 
 Los metodos PATCH y POST se aceptan como equivalentes en todos los endpoints de mutacion.
@@ -24,6 +24,10 @@ Los codigos principales son `invalid_payload` para un cuerpo ausente,
 `invalid_json` para JSON no parseable e `invalid_parameter` para tipos, rangos,
 enumeraciones, efectos, paletas o colores no validos. Los valores fuera de
 rango no se recortan automaticamente y no producen cambios parciales.
+
+> **Discrepancia conocida:** en `/config/gpio` los valores fuera de rango no
+> devuelven error: se ignoran y el resto del cuerpo se aplica, de modo que
+> ese endpoint si puede producir cambios parciales.
 
 En `/state`, los rangos validos son `brightness` 0..255, `sectionCount` 1..10,
 `effectSpeed` 1..100, `effectLevel` 1..10 y `effectTransitionMs` 0..1500.
@@ -166,3 +170,6 @@ Guia de interoperabilidad y ejemplos listos para LedFx/WLED/E1.31/MQTT: [Sync-Co
 - `POST /config/network` y `POST /config/all` responden antes de reaplicar WiFi para evitar `ERR_CONNECTION_RESET`.
 - `GET /config/all` genera el JSON completo con bajo pico de memoria.
 - Los comandos Serial son equivalentes 1:1 a los HTTP.
+  > **Discrepancia conocida:** por Serial no se devuelven los errores de
+  > validacion (`invalid_parameter` y demas): un comando con valores no validos
+  > no informa del rechazo como lo hace la respuesta HTTP `400`.

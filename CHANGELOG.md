@@ -6,6 +6,19 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- `native` PlatformIO environment (`pio test -e native`) to run unit tests on the host without a board, with Unity and the same `-std=gnu++11` as the board; it does not inherit the board framework or `lib_deps` (DA-12, T-07). The installed versions are those resolved by PlatformIO (today `native` 1.2.1 and Unity 2.6.1).
+- Local library `firmware/lib/dux_logic/` (`lib_dir = firmware/lib`) for hardware-free logic. `PixelOps.h` holds the pixel operations (add, clear, fade, blur, reactive gain and colour scaling), extracted from `EffectCanvas1D` and `EffectEngine` without behaviour changes and pinned by characterisation tests in `firmware/test/test_pixel_ops/` (DA-2, T-08).
+- `docs/baseline/MEDIDAS-CORE-FULL-F0.md` (live measurements of the former F0 audit) and the ESP32 DevKit baseline `docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md`.
+
+### Changed
+- Only `esp32dev` is built for now: `esp32c3supermini`, `esp32s3` and their variants are temporarily disabled (commented out) in `platformio.ini`. The CI build matrix is reduced to `esp32dev`, so **releases no longer publish ESP32-C3 or ESP32-S3 binaries**; those targets are neither compiled nor tested on hardware until they are re-enabled (RNF-6, PQ-6, T-74).
+- `docs/RELEASE_CHECKLIST.md` follows the `tools/version.py` versioning standard (T-05).
+- Outdated documentation fixed: wiki page versions, broken links and "known discrepancy" notes (T-04).
+
+### Removed
+- Three historical documents from `docs/` (former project memory, monorepo context transfer and the core/full F0 audit; recoverable from git history): their live content moved to `doc/decisiones-arquitectura.md` and `docs/baseline/MEDIDAS-CORE-FULL-F0.md` (T-01 to T-03).
+
 ## [1.0.0-beta1] - 2026-11-08
 
 ### Added
@@ -140,13 +153,11 @@ The format is based on Keep a Changelog.
 
 ## Historical Releases (Imported)
 
-Legacy release history from monorepo era was consolidated from:
+Legacy release history from the monorepo era was consolidated here. The original
+source documents (old changelog, release notes and the 0.6.3-alpha GitHub release
+text) are no longer part of the repository; this index is the only remaining summary.
 
-- `docs/old/CHANGELOG.md`
-- `docs/old/RELEASE_NOTES.md`
-- `docs/old/GITHUB_RELEASE_0.6.3-alpha.es.md`
-
-Quick index (see full summary in `docs/wiki/Release-History.md`):
+Quick index:
 
 - `0.6.3-alpha` (2026-05-02): Sync stack S1-S6 completed (DDP, E1.31/sACN, cluster sync, shared clock).
 - `0.6.2-alpha` (2026-05-03): Initial sync sprint with `SyncConfig`, `SyncService`, and `/api/v1/sync/*` endpoints.

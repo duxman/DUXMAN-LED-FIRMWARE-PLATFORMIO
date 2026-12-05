@@ -1,6 +1,6 @@
 # Arquitectura del firmware
 
-Version: v0.6.3-alpha
+Version: v1.0.0-beta1
 
 ## Diseno general
 

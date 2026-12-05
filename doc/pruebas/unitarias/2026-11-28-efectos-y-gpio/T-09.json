@@ -1,0 +1,33 @@
+{
+  "tarea": "T-09",
+  "documento": "doc/tareas/2026-11-28-efectos-y-gpio.md",
+  "rojo": {
+    "fecha": "2026-12-01T14:44:15",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 1,
+    "revision": "hecha",
+    "pruebas": [
+      {
+        "ruta": "firmware/test/test_pixel_ops/test_main.cpp",
+        "sha256": "90d95e3dcabe444a41eeab82a78dbe6270010a4df732e1b896688301a6a3394b"
+      }
+    ],
+    "salida": "inside_020_240\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:618: test_gain_honours_limits_wider_than_020_240\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:619: test_gain_never_decreases_with_audio_level\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:620: test_scale_color_table\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:621: test_scale_color_float_table\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:622: test_scale_color_audio_neighbours_of_limits\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:623: test_scale_float_factor_above_one_exceeds_chosen_brightness\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:624: test_scale_float_applies_reactive_gain_before_clamping\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:625: test_scale_float_clamps_out_of_range_gains\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:626: test_scale_extremes_and_high_byte\t[PASSED]\nfirmware\\test\\test_pixel_ops\\test_main.cpp:627: test_scale_never_amplifies_a_channel\t[PASSED]\n\n\nProgram errored with 9 code\n-------------- native:test_pixel_ops [ERRORED] Took 1.16 seconds --------------\n=================================== SUMMARY ===================================\nEnvironment    Test               Status    Duration\n-------------  -----------------  --------  ------------\nnative         test_native_smoke  PASSED    00:00:01.237\nnative         test_pixel_ops     ERRORED   00:00:01.160\n============ 47 test cases: 9 failed, 37 succeeded in 00:00:02.397 ============\n"
+  },
+  "verde": {
+    "fecha": "2026-12-01T14:46:19",
+    "orden": [
+      "C:/Users/duxma/.platformio/penv/Scripts/pio.exe",
+      "test",
+      "-e",
+      "native"
+    ],
+    "codigo": 0,
+    "pruebas_intactas": true
+  }
+}

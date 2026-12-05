@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pruebas funcionales: efectos, driver LED y validación GPIO (plan: doc/pruebas/2026-11-29-efectos-y-gpio/plan.md).
 
-Versión: 1.0.0
-Fecha: 2026-11-29 18:20 +01:00
+Versión: 1.1.0
+Fecha: 2026-12-02 14:28 +01:00
 Función: ejecuta y guía los casos PF del plan de pruebas funcionales contra la placa y el repositorio.
 
 Ejecutar desde la raíz del repositorio:
@@ -19,6 +19,7 @@ import contextlib
 import copy
 import json
 import math
+import os
 import random
 import re
 import socket
@@ -384,8 +385,55 @@ def enlaces_rotos(texto, base: Path):
     return rotos
 
 
+def ruta_pio(ctx) -> str:
+    """Ejecutable de PlatformIO: «pio» de la configuración, el de su entorno propio (penv) o, si no hay, el del PATH.
+
+    El del penv va delante porque un «pio» instalado con otro Python puede estar roto (No module named platformio).
+    """
+    if ctx.config.get("pio"):
+        return ctx.config["pio"]
+    penv = Path.home() / ".platformio" / "penv" / ("Scripts/pio.exe" if os.name == "nt" else "bin/pio")
+    if not penv.is_file():
+        return "pio"
+    carpeta = str(penv.parent)
+    if not os.environ.get("PATH", "").startswith(carpeta + os.pathsep):
+        os.environ["PATH"] = carpeta + os.pathsep + os.environ.get("PATH", "")
+    return str(penv)
+
+
 def ejecutar_pio(ctx, args, timeout=1800):
-    return ctx.ejecutar(["pio"] + args, timeout=timeout, cwd=str(RAIZ))
+    return ctx.ejecutar([ruta_pio(ctx)] + args, timeout=timeout, cwd=str(RAIZ))
+
+
+def entornos_activos() -> set[str]:
+    """Secciones [env:...] sin comentar de platformio.ini (una comentada empieza por ';' o '#')."""
+    ini = (RAIZ / "platformio.ini").read_text(encoding="utf-8-sig", errors="replace")
+    return set(re.findall(r"^\[env:([^\]]+)\]", ini, re.MULTILINE))
+
+
+def matriz_ci(texto: str) -> list[str]:
+    """Valores de «environment» dentro de las «matrix» de un workflow (lista en bloque o en línea), sin comentarios."""
+    lineas = [l for l in (re.sub(r"(^|\s)#.*$", "", x).rstrip() for x in texto.splitlines()) if l.strip()]
+    valores, en_matriz, i = [], None, 0
+    sangria = lambda l: len(l) - len(l.lstrip())
+    limpio = lambda v: v.strip().strip("'\"")
+    while i < len(lineas):
+        l = lineas[i]
+        if l.strip() == "matrix:":
+            en_matriz = sangria(l)
+        elif en_matriz is not None and sangria(l) <= en_matriz:
+            en_matriz = None
+        elif en_matriz is not None:
+            m = re.match(r"\s*(?:-\s+)?environment:\s*(.*)$", l)
+            if m and m.group(1):
+                valores += [limpio(v) for v in m.group(1).strip().strip("[]").split(",") if v.strip()]
+            elif m:
+                base = sangria(l)
+                while i + 1 < len(lineas) and lineas[i + 1].lstrip().startswith("- ") and sangria(lineas[i + 1]) >= base:
+                    i += 1
+                    valores.append(limpio(lineas[i].lstrip()[2:]))
+        i += 1
+    return valores
 
 
 # =====================================================================================================================
@@ -393,8 +441,7 @@ def ejecutar_pio(ctx, args, timeout=1800):
 # =====================================================================================================================
 @s.caso("PF-01", "Compilan esp32dev y los entornos de RNF-6 activos", requisitos=["RNF-6"])
 def pf01(ctx):
-    ini = (RAIZ / "platformio.ini").read_text(encoding="utf-8-sig", errors="replace")
-    activos = set(re.findall(r"^\[env:([^\]]+)\]", ini, re.MULTILINE))  # una sección comentada empieza por ';' o '#'
+    activos = entornos_activos()
     ctx.comprobar("esp32dev" in activos, "esp32dev está activo en platformio.ini", sorted(activos))
     opcionales = ["esp32c3supermini", "esp32s3", "esp32c3supermini_fastled", "esp32c3supermini_digital"]
     ctx.evidencia(f"no exigidos por no estar activos: {[e for e in opcionales if e not in activos]}")
@@ -448,6 +495,26 @@ def pf05(ctx):
         ctx.comprobar(campo in t, f"el baseline recoge {campo}")
     esc = json.loads((RAIZ / "docs/baseline/test-scenes.json").read_text(encoding="utf-8"))["scenes"]
     ctx.comprobar("polar_ice" in esc and "trig_ribbon" in esc, "test-scenes.json incluye polar_ice y trig_ribbon", list(esc))
+
+
+@s.caso("PF-116", "Matriz de la CI: solo los entornos de placa activos", requisitos=["RNF-6"])
+def pf116(ctx):
+    sintetico = "jobs:\n  build:\n    strategy:\n      matrix:\n        environment: [esp32dev, native]\n    steps:\n      - run: x\n"
+    en_bloque = sintetico.replace("environment: [esp32dev, native]", "environment:\n          # c\n          - esp32dev\n          - 'esp32s3'")
+    ctx.comprobar(matriz_ci(sintetico) == ["esp32dev", "native"] and matriz_ci(en_bloque) == ["esp32dev", "esp32s3"],
+                  "el lector de la matriz detecta entornos de más (comprobación del propio caso)", (matriz_ci(sintetico), matriz_ci(en_bloque)))
+    texto = (RAIZ / ".github/workflows/firmware-build-release.yml").read_text(encoding="utf-8-sig", errors="replace")
+    matriz, activos = matriz_ci(texto), entornos_activos()
+    placas = {"esp32c3supermini", "esp32dev", "esp32s3"}
+    ctx.evidencia(f"matriz={matriz} · activos en platformio.ini={sorted(activos)}")
+    ctx.comprobar("esp32dev" in activos, "esp32dev está activo en platformio.ini", sorted(activos))
+    ctx.comprobar(sorted(matriz) == sorted(placas & activos), "la matriz son los entornos de placa activos, sin repetidos, "
+                  "sin native, depuración ni variantes de backend (DT-16)", (matriz, sorted(placas & activos)))
+    ctx.comprobar(not re.search(r"^\s*include:", texto, re.MULTILINE), "la matriz no añade entornos con include:")
+    comentarios = " ".join(l.strip() for l in texto.splitlines() if l.strip().startswith("#"))
+    for e in sorted(placas - activos):
+        ctx.comprobar(e in comentarios, f"un comentario dice que {e} se repone al reactivarlo (T-74)", comentarios)
+    ctx.comprobar("pio run -e ${{ matrix.environment }}" in texto, "el job compila el entorno de la matriz")
 
 
 # =====================================================================================================================

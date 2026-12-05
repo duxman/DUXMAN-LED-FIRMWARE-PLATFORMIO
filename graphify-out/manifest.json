@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/firmware-build-release.yml": {
-    "mtime": 1795880395.668652,
-    "seen": 1795880858.15071,
-    "ast_hash": "7e50d942058ede9a13642c07b167b4f2",
+    "mtime": 1795977109.869218,
+    "seen": 1796117572.153975,
+    "ast_hash": "c0b28435e71f418df8d516dbda401d9a",
     "semantic_hash": ""
   },
   ".github/workflows/wiki-sync-check.yml": {
@@ -24,8 +24,8 @@
     "semantic_hash": ""
   },
   ".vscode/extensions.json": {
-    "mtime": 1795937453.8394423,
-    "seen": 1795938292.2193031,
+    "mtime": 1796021227.990551,
+    "seen": 1796117572.153975,
     "ast_hash": "b4fe65422789c169a6e60ad8eeb1d8c6",
     "semantic_hash": ""
   },
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "docs/baseline/test-scenes.json": {
-    "mtime": 1795880395.6828694,
-    "seen": 1795880858.15071,
-    "ast_hash": "a1929acdfd7caa1826893683c113df1b",
+    "mtime": 1795966077.2965176,
+    "seen": 1796117572.153975,
+    "ast_hash": "cd032ca4abb99f9d5d81a2a63fbc51b7",
     "semantic_hash": ""
   },
   "docs/postman/DUXMAN-LED-API-F1.postman_collection.json": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "firmware/config/release-info.json": {
-    "mtime": 1795880395.68642,
-    "seen": 1795880858.15071,
-    "ast_hash": "d0df075890cf88d3b725b358937a6ae2",
+    "mtime": 1795978183.466929,
+    "seen": 1796117572.153975,
+    "ast_hash": "9390934662b7a8aa9b2b1feb32d88f14",
     "semantic_hash": ""
   },
   "firmware/src/api/ApiService.cpp": {
@@ -168,57 +168,57 @@
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriver.cpp": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "0ad24f6f6be9936c2eeceaa069f685ce",
+    "mtime": 1795971303.940862,
+    "seen": 1796117572.153975,
+    "ast_hash": "a4dbc10c840b929a8d0bda03c68aba5c",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriver.h": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "d4f6b6c13d44f2bac61b351abf23f681",
+    "mtime": 1795971279.0912132,
+    "seen": 1796117572.153975,
+    "ast_hash": "41d61276803e4816fba5229be518a591",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverDigital.cpp": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "b11d6894a231f7bb1df4de10af44298d",
+    "mtime": 1795971305.2865834,
+    "seen": 1796117572.153975,
+    "ast_hash": "bc1561cfb9e2a5f66538ee044c8648fa",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverDigital.h": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "f2a4403b68662a5bb9ce57440a67c309",
+    "mtime": 1795971304.9809384,
+    "seen": 1796117572.153975,
+    "ast_hash": "307114731ef7cf5baad0b2d9c22c2831",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverFastLed.cpp": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "fefcb6dc9ee57857a7bd8aaa60f9f884",
+    "mtime": 1795971306.6578157,
+    "seen": 1796117572.153975,
+    "ast_hash": "31c750acf44554405852db5b5ee58d73",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverFastLed.h": {
-    "mtime": 1795880395.692532,
-    "seen": 1795880858.15071,
-    "ast_hash": "ab4a7743eb8553c4f099964272675ed2",
+    "mtime": 1795971306.3311782,
+    "seen": 1796117572.153975,
+    "ast_hash": "df20ea4003daa86e38dab245d1a40629",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverNeoPixelBus.cpp": {
-    "mtime": 1795880395.6935432,
-    "seen": 1795880858.15071,
-    "ast_hash": "fb95b1a3d346601a0453ddf020052df9",
+    "mtime": 1795971313.2859833,
+    "seen": 1796117572.153975,
+    "ast_hash": "e712f6e67c13b736658fb54f46c7fa0b",
     "semantic_hash": ""
   },
   "firmware/src/drivers/LedDriverNeoPixelBus.h": {
-    "mtime": 1795880395.6935432,
-    "seen": 1795880858.15071,
-    "ast_hash": "a4e7363a67ea6aa06503a1494dace24f",
+    "mtime": 1795971306.9648502,
+    "seen": 1796117572.153975,
+    "ast_hash": "167fb8c33964fa73c21159ec2e775cd9",
     "semantic_hash": ""
   },
   "firmware/src/effects/EffectCanvas1D.cpp": {
-    "mtime": 1795880395.6935432,
-    "seen": 1795880858.15071,
-    "ast_hash": "57d048c3c261c69fde609a4346eeab51",
+    "mtime": 1796116446.4886844,
+    "seen": 1796117572.153975,
+    "ast_hash": "1390b10d95bec8b4e31308c1708edb1e",
     "semantic_hash": ""
   },
   "firmware/src/effects/EffectCanvas1D.h": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "firmware/src/effects/EffectEngine.cpp": {
-    "mtime": 1795880395.6945522,
-    "seen": 1795880858.15071,
-    "ast_hash": "d2e8d39af6eaa219674ddee34c271867",
+    "mtime": 1796116446.5147936,
+    "seen": 1796117572.153975,
+    "ast_hash": "33956cdbc7268dc7c9c4a501ab495fac",
     "semantic_hash": ""
   },
   "firmware/src/effects/EffectEngine.h": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "tools/flash.ps1": {
-    "mtime": 1795880395.7642648,
-    "seen": 1795880858.15071,
-    "ast_hash": "9026980ce0d1eb20131a8df9dfb7ec98",
+    "mtime": 1795971689.1329553,
+    "seen": 1796117572.153975,
+    "ast_hash": "d232b019f405916bd28caef612cba4e0",
     "semantic_hash": ""
   },
   "tools/wiki-check-drift.ps1": {
@@ -714,21 +714,21 @@
     "semantic_hash": ""
   },
   ".github/agents/programador-arduino.agent.md": {
-    "mtime": 1795881731.433612,
-    "seen": 1795882080.7387545,
-    "ast_hash": "986362b8ffa59bca2f89584d69bff4a1",
+    "mtime": 1795977058.380928,
+    "seen": 1796117572.153975,
+    "ast_hash": "e9e1a0973c49d3be2c75ab7ecfacbab3",
     "semantic_hash": ""
   },
   ".github/agents/programador-java.agent.md": {
-    "mtime": 1795881731.44188,
-    "seen": 1795882080.7387545,
-    "ast_hash": "e121cd4904f3d65cf73e8a0ade72da7d",
+    "mtime": 1795977058.3891714,
+    "seen": 1796117572.153975,
+    "ast_hash": "eabac16d1fa675a4077d1be8c14154d0",
     "semantic_hash": ""
   },
   ".github/instructions/arduino.instructions.md": {
-    "mtime": 1795936982.7615848,
-    "seen": 1795938292.2193031,
-    "ast_hash": "a34fb9cf7a5aff273329ff221d656858",
+    "mtime": 1795360314.9267874,
+    "seen": 1796117572.153975,
+    "ast_hash": "7335518d4b9e3c0b7a3447e87403c6b8",
     "semantic_hash": ""
   },
   ".github/instructions/graphify.instructions.md": {
@@ -804,15 +804,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1795880395.6696627,
-    "seen": 1795880858.15071,
-    "ast_hash": "a9d3b82fdcc79a2c7066ce0951af9a62",
+    "mtime": 1796116804.0502117,
+    "seen": 1796117572.153975,
+    "ast_hash": "354e75f416050b9e3ed2b1004efe4955",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795880395.673694,
-    "seen": 1795880858.15071,
-    "ast_hash": "f120ec736463948ccae811a0ce19002f",
+    "mtime": 1796116789.177357,
+    "seen": 1796117572.153975,
+    "ast_hash": "7e53f7bea42b34056aeb14c98e647f61",
     "semantic_hash": ""
   },
   "data/ui/api-config-all.html": {
@@ -965,22 +965,10 @@
     "ast_hash": "10ecf472982098efd670e0c0fa3b4b8e",
     "semantic_hash": ""
   },
-  "docs/CONTEXT_TRANSFER_FROM_MONOREPO.md": {
-    "mtime": 1795880395.6807766,
-    "seen": 1795880858.15071,
-    "ast_hash": "cd57683c139934ad44651cde8721a5d5",
-    "semantic_hash": ""
-  },
   "docs/CORE_FULL_BUILD_PLAN.md": {
-    "mtime": 1795880395.6807766,
-    "seen": 1795880858.15071,
-    "ast_hash": "758fae28b3d20f7ae402f74d9a941530",
-    "semantic_hash": ""
-  },
-  "docs/CORE_FULL_F0_AUDIT.md": {
-    "mtime": 1795880395.6807766,
-    "seen": 1795880858.15071,
-    "ast_hash": "af6c0829e7baedbf8d50f85d385daa0e",
+    "mtime": 1796072215.4603722,
+    "seen": 1796117572.153975,
+    "ast_hash": "3e81ab3c81b9b30f7dc1c699b85129d9",
     "semantic_hash": ""
   },
   "docs/IMPLEMENTACION_EFECTOS_WLED_ROADMAP.md": {
@@ -989,16 +977,10 @@
     "ast_hash": "a41332eff0697be65412f92005faff9a",
     "semantic_hash": ""
   },
-  "docs/MEMORIA_PROYECTO.md": {
-    "mtime": 1795880395.6817868,
-    "seen": 1795880858.15071,
-    "ast_hash": "e510c99ee0ba3cdd9669dcd42e5106fd",
-    "semantic_hash": ""
-  },
   "docs/RELEASE_CHECKLIST.md": {
-    "mtime": 1795880395.6817868,
-    "seen": 1795880858.15071,
-    "ast_hash": "bf6b1ea3aa0cbb7a48d7c317a333673f",
+    "mtime": 1796021627.9699357,
+    "seen": 1796117572.153975,
+    "ast_hash": "7b4fdbbb0cebf533391eb1042ce101a0",
     "semantic_hash": ""
   },
   "docs/baseline/BASELINE_CAPTURE_TEMPLATE.md": {
@@ -1008,9 +990,9 @@
     "semantic_hash": ""
   },
   "docs/baseline/HOW-TO-BASELINE.md": {
-    "mtime": 1795880395.6817868,
-    "seen": 1795880858.15071,
-    "ast_hash": "9dfcb8cf1219d8c5887d4e464d3e10a5",
+    "mtime": 1795978185.346338,
+    "seen": 1796117572.153975,
+    "ast_hash": "ae3bb2b1ef98ff0c6c1f34e6a60106b5",
     "semantic_hash": ""
   },
   "docs/postman/README.md": {
@@ -1020,27 +1002,27 @@
     "semantic_hash": ""
   },
   "docs/wiki/API-v1.md": {
-    "mtime": 1795880395.6828694,
-    "seen": 1795880858.15071,
-    "ast_hash": "c555a20104afa2e606fa682af0507c1d",
+    "mtime": 1795984629.385254,
+    "seen": 1796117572.153975,
+    "ast_hash": "a8ec3b5944fe64a4f36e523b558fb6b8",
     "semantic_hash": ""
   },
   "docs/wiki/Architecture.md": {
-    "mtime": 1795880395.6828694,
-    "seen": 1795880858.15071,
-    "ast_hash": "435eab5a721055a37abc83080d28aacb",
+    "mtime": 1795984650.4960053,
+    "seen": 1796117572.153975,
+    "ast_hash": "c52f9201b8d8e7f95222f68385880ae3",
     "semantic_hash": ""
   },
   "docs/wiki/Configuration-Schema.md": {
-    "mtime": 1795880395.6828694,
-    "seen": 1795880858.15071,
-    "ast_hash": "310610b5db9e54aa3b1880d6d04204c2",
+    "mtime": 1795984652.1869805,
+    "seen": 1796117572.153975,
+    "ast_hash": "e33e82665c2db415573addbf1a650cc5",
     "semantic_hash": ""
   },
   "docs/wiki/FAQ.md": {
-    "mtime": 1795880395.68436,
-    "seen": 1795880858.15071,
-    "ast_hash": "1886abe4b886e0bac82d6456c069fb6f",
+    "mtime": 1795984633.783566,
+    "seen": 1796117572.153975,
+    "ast_hash": "8dffe92878a42a10a77d810867bab605",
     "semantic_hash": ""
   },
   "docs/wiki/GPIO-Profiles.md": {
@@ -1050,9 +1032,9 @@
     "semantic_hash": ""
   },
   "docs/wiki/Home.md": {
-    "mtime": 1795880395.68436,
-    "seen": 1795880858.15071,
-    "ast_hash": "aaf31949cda5137c1bb454746c5e49fe",
+    "mtime": 1796116789.474699,
+    "seen": 1796117572.153975,
+    "ast_hash": "949ab945c21c667da075e45635bfdc5d",
     "semantic_hash": ""
   },
   "docs/wiki/Palettes.md": {
@@ -1182,21 +1164,21 @@
     "semantic_hash": ""
   },
   "doc/ESTADO.md": {
-    "mtime": 1795936031.6627104,
-    "seen": 1795938292.2193031,
-    "ast_hash": "355e9c77faad12490d55b2e2c9607944",
+    "mtime": 1796116474.786453,
+    "seen": 1796117572.153975,
+    "ast_hash": "a269521e35b37781938b886afcd3d694",
     "semantic_hash": ""
   },
   "doc/analisis/2026-11-28-efectos-y-gpio.md": {
-    "mtime": 1795938348.7378862,
-    "seen": 1795955310.4374375,
-    "ast_hash": "2c14a6569132877f7754e3486c21337d",
+    "mtime": 1795972777.9258852,
+    "seen": 1796117572.153975,
+    "ast_hash": "66d6c73ca4fbf85a7aa02cd3ef95d3dd",
     "semantic_hash": ""
   },
   "doc/arquitectura/2026-11-28-efectos-y-gpio.md": {
-    "mtime": 1795938361.7848334,
-    "seen": 1795955310.4374375,
-    "ast_hash": "94b30f1eb7d0c5c7cc764ea0465766f2",
+    "mtime": 1795974537.4848669,
+    "seen": 1796117572.153975,
+    "ast_hash": "49679be98e0127efdca56a78716cbb34",
     "semantic_hash": ""
   },
   "doc/comite/2026-11-28-efectos-y-gpio/acta.md": {
@@ -1242,9 +1224,9 @@
     "semantic_hash": ""
   },
   "doc/decisiones-arquitectura.md": {
-    "mtime": 1795938273.8259394,
-    "seen": 1795938292.2193031,
-    "ast_hash": "63e034e6e651bfe6c5184176c85a235b",
+    "mtime": 1796116845.6001246,
+    "seen": 1796117572.153975,
+    "ast_hash": "8b46968492adce18bc06aa34c6e2f7d9",
     "semantic_hash": ""
   },
   "doc/diseno/firmware-duxman-led.md": {
@@ -1266,15 +1248,129 @@
     "semantic_hash": ""
   },
   "doc/tareas/2026-11-28-efectos-y-gpio.md": {
-    "mtime": 1795937335.625123,
-    "seen": 1795938292.2193031,
-    "ast_hash": "4553b1387a93a1d05c43b04deff063d3",
+    "mtime": 1796116474.6489394,
+    "seen": 1796117572.153975,
+    "ast_hash": "0380be87e376dee29f2ac04501eec108",
     "semantic_hash": ""
   },
   "doc/tecnica/diseno-duxman-led.md": {
     "mtime": 1795936693.4140432,
     "seen": 1795938292.2193031,
     "ast_hash": "e849ac5a22d83414fc50b13cbcc4e9a3",
+    "semantic_hash": ""
+  },
+  "doc/pruebas/unitarias/2026-11-28-efectos-y-gpio/T-07.json": {
+    "mtime": 1796072162.397353,
+    "seen": 1796117572.153975,
+    "ast_hash": "7f1608529404f64e04613f4a99662dae",
+    "semantic_hash": ""
+  },
+  "doc/pruebas/unitarias/2026-11-28-efectos-y-gpio/T-08.json": {
+    "mtime": 1796116443.3057992,
+    "seen": 1796117572.153975,
+    "ast_hash": "a59154ac0ad9739e2e5cc79358513725",
+    "semantic_hash": ""
+  },
+  "firmware/lib/dux_logic/library.json": {
+    "mtime": 1796021210.199013,
+    "seen": 1796117572.153975,
+    "ast_hash": "e65d54d633a34ec394863cb12b4b6591",
+    "semantic_hash": ""
+  },
+  "firmware/lib/dux_logic/src/PixelOps.cpp": {
+    "mtime": 1796116446.460392,
+    "seen": 1796117572.153975,
+    "ast_hash": "9af6886e2dc7334800edd7a9b64ad608",
+    "semantic_hash": ""
+  },
+  "firmware/lib/dux_logic/src/PixelOps.h": {
+    "mtime": 1796116446.4303808,
+    "seen": 1796117572.153975,
+    "ast_hash": "71840284d4cd054a7512809421f8a3ec",
+    "semantic_hash": ""
+  },
+  "firmware/lib/dux_logic/src/dux_logic.h": {
+    "mtime": 1796116779.606237,
+    "seen": 1796117572.153975,
+    "ast_hash": "242965d8739b22e1712119f1aa8b211e",
+    "semantic_hash": ""
+  },
+  "firmware/test/test_native_smoke/test_main.cpp": {
+    "mtime": 1795977080.3933187,
+    "seen": 1796117572.153975,
+    "ast_hash": "21bd045de1974ec45b383c129d00a2f4",
+    "semantic_hash": ""
+  },
+  "firmware/test/test_pixel_ops/test_main.cpp": {
+    "mtime": 1796107164.05015,
+    "seen": 1796117572.153975,
+    "ast_hash": "a6acea2ed153f95fb29e1e3ab596b648",
+    "semantic_hash": ""
+  },
+  "pruebas/funcionales/efectos-y-gpio/config.ejemplo.json": {
+    "mtime": 1795960322.916417,
+    "seen": 1796117572.153975,
+    "ast_hash": "2f5a5d97f39158731e5155e7e79cef18",
+    "semantic_hash": ""
+  },
+  "pruebas/funcionales/efectos-y-gpio/run.py": {
+    "mtime": 1796116553.6846592,
+    "seen": 1796117572.153975,
+    "ast_hash": "7f76f3b6f3cffad9af650baf89a32205",
+    "semantic_hash": ""
+  },
+  "pruebas/funcionales/t07-entorno-native/test_t07_entorno_native.py": {
+    "mtime": 1795977080.4245715,
+    "seen": 1796117572.153975,
+    "ast_hash": "e0bd661372e280196b40bc48a829a3da",
+    "semantic_hash": ""
+  },
+  "pruebas/funcionales/t08-caracterizacion/lib/pixelops_referencia/src/PixelOps.cpp": {
+    "mtime": 1796107164.1087687,
+    "seen": 1796117572.153975,
+    "ast_hash": "7b4d4a23bf77b626dd7cc39da6fc02b6",
+    "semantic_hash": ""
+  },
+  "pruebas/funcionales/t08-caracterizacion/lib/pixelops_referencia/src/PixelOps.h": {
+    "mtime": 1796107164.0806463,
+    "seen": 1796117572.153975,
+    "ast_hash": "93a668a5588feb76905c33a72b8cf21b",
+    "semantic_hash": ""
+  },
+  "doc/comite/2026-11-28-efectos-y-gpio/acta-comite.md": {
+    "mtime": 1795976018.7106254,
+    "seen": 1796117572.153975,
+    "ast_hash": "095f436d68a4e97b90a3014738a84f3b",
+    "semantic_hash": ""
+  },
+  "doc/pruebas/2026-11-29-efectos-y-gpio/plan.md": {
+    "mtime": 1796116554.668494,
+    "seen": 1796117572.153975,
+    "ast_hash": "1e6d7d166c9158ae2b980feab8a2bad7",
+    "semantic_hash": ""
+  },
+  "doc/revision/informe-express-2026-11-29-1934.md": {
+    "mtime": 1795977241.3259637,
+    "seen": 1796117572.153975,
+    "ast_hash": "4c3f42a3f2dbb47818b7279c11ee2684",
+    "semantic_hash": ""
+  },
+  "doc/tareas/seleccion-express.md": {
+    "mtime": 1795976961.65122,
+    "seen": 1796117572.153975,
+    "ast_hash": "4d64053692bd81219b00676b298e627f",
+    "semantic_hash": ""
+  },
+  "docs/baseline/BASELINE_v1.0.0-beta1_2026-11-29.md": {
+    "mtime": 1795966228.8843617,
+    "seen": 1796117572.153975,
+    "ast_hash": "a4f9f6fa32f0558712ec01a3ccb161d7",
+    "semantic_hash": ""
+  },
+  "docs/baseline/MEDIDAS-CORE-FULL-F0.md": {
+    "mtime": 1796072327.0551,
+    "seen": 1796117572.153975,
+    "ast_hash": "ad2cd4cb3a77d9d09b5c05f9848c536e",
     "semantic_hash": ""
   }
 }
