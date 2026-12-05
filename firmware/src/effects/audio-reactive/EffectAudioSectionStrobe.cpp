@@ -2,6 +2,10 @@
  * duxman-led next - v0.3.11-beta
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/audio-reactive/EffectAudioSectionStrobe.cpp
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Audio Section Strobe; dibuja en el buffer destellos por secciones al ritmo del audio.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/audio-reactive/EffectAudioSectionStrobe.h"
@@ -97,6 +101,4 @@ void EffectAudioSectionStrobe::renderFrame() {
       led.setPixelColor(outIdx, px, finalColor);
     }
   }
-
-  led.show();
 }

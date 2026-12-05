@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectBlinkFixed.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Blink Fixed; alterna en el buffer las secciones de color fijo y el fondo.
+ * Ultimo cambio: T-15 (RF-8) sin los dos show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/visual-only/EffectBlinkFixed.h"
@@ -42,7 +46,6 @@ void EffectBlinkFixed::renderFrame() {
       canvas.clear(scaledBackground);
       canvas.flushToDriver(ledDriver, outputIndex);
     }
-    ledDriver.show();
     return;
   }
 
@@ -79,6 +82,4 @@ void EffectBlinkFixed::renderFrame() {
     }
     canvas.flushToDriver(ledDriver, outputIndex);
   }
-
-  ledDriver.show();
 }

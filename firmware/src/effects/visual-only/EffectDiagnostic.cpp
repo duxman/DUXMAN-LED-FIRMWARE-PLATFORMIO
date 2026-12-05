@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectDiagnostic.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Diagnostic; dibuja en el buffer el patron de diagnostico de las salidas.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/visual-only/EffectDiagnostic.h"
@@ -47,5 +51,4 @@ void EffectDiagnostic::renderFrame() {
     canvas.clear(0);
     canvas.flushToDriver(ledDriver, outputIndex);
   }
-  ledDriver.show();
 }

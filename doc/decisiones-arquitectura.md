@@ -598,3 +598,13 @@ llamadas ni miden el margen real de `dux-control`.
 - **Impacto:** ninguno en código. No cambia `doc/ESTADO.md`.
 - **Alternativa descartada:** dejarlos solo dentro del texto histórico copiado: quedarían como seguimiento de una entrada cerrada y no como pendiente visible.
 - **Riesgos y seguimiento:** medir el margen real de la pila (`uxTaskGetStackHighWaterMark` de `dux-control` tras pedir `/api/v1/openapi.json`) cuando una tarea toque `controlTask` o el generador OpenAPI; retomar F3 solo con la medida de `buildfs`.
+
+---
+
+## 2026-12-05 · Entrega 1 con los tiempos por frame fuera de RNF-1
+
+- **Decisión (usuario):** T-21 se cierra aceptando RNF-1 incumplido en `frameTimeAvgUs` (smooth, aggressive, polar_ice, trig_ribbon) y `frameTimeMaxUs` (smooth, polar_ice, trig_ribbon). Versión de la entrega 1: `1.0.0-beta2`.
+- **Motivo:** el tiempo medio mejora entre un 29 % y un 60 % frente a T-06; fps, memoria y pila cumplen. Medidas en `docs/baseline/BASELINE_entrega1_2026-12-05.md`.
+- **Impacto:** el límite de RNF-1 no cambia; queda como punto de partida a revisar en las mediciones de la entrega 2.
+- **Alternativas descartadas:** tarea de rendimiento antes de liberar; tres pasadas por escena antes de decidir.
+- **Riesgos y seguimiento:** una sola pasada por escena (sin dispersión); el pico de 51500 µs y el heap mínimo de polar_ice quedan sin confirmar.

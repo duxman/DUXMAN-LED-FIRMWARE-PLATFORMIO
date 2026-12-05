@@ -3,11 +3,12 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/main.cpp
  * Last commit: audio-reactive reorganization + 3 new dramatic effects
- * Version: 1.1.0
- * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Version: 1.1.1
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
  * Funcion: punto de entrada del firmware; crea los servicios, arranca y lanza las tareas
  * de control (core 0) y de render (core 1).
- * Ultimo cambio: T-13 (RF-28) pasa ledDriver al constructor de ApiService.
+ * Ultimo cambio: T-20 (RF-1) el render decide el render externo con
+ * syncService.isRenderingExternal() (booleano atomico publicado por tick).
  */
 
 #include <Arduino.h>
@@ -147,7 +148,9 @@ void renderTask(void *parameter) {
     otaBlanked = false;
     gRenderMetrics.frameBegin();
     const CoreState stateSnapshot = state.snapshot();
-    const bool isExternalStreamingClient = syncService.shouldRenderExternal();
+    // T-20 (DA-5 c): solo el booleano atomico que publica tick; dux-render no
+    // lee syncConfig_.
+    const bool isExternalStreamingClient = syncService.isRenderingExternal();
     if (isExternalStreamingClient) {
       syncService.renderExternalFrame(ledDriver, stateSnapshot);
     } else {
@@ -270,7 +273,8 @@ void loop() {
   }
   effectPersistenceService.handle(now);
   const CoreState stateSnapshot = state.snapshot();
-  const bool isExternalStreamingClient = syncService.shouldRenderExternal();
+  // T-20: mismo booleano que dux-render (lo acaba de publicar tick arriba).
+  const bool isExternalStreamingClient = syncService.isRenderingExternal();
   if (isExternalStreamingClient) {
     syncService.renderExternalFrame(ledDriver, stateSnapshot);
   } else {

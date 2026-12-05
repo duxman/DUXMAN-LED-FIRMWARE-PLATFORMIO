@@ -6,7 +6,14 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.0-beta2] - 2026-12-05
+
+Entrega 1 de `doc/tareas/2026-11-28-efectos-y-gpio.md` (correcciones de píxel, diagnóstico y streaming) más la actualización OTA.
+
 ### Added
+- `showCount` en `GET /api/v1/metrics`: número de envíos reales al bus por salida configurada (una salida desactivada vale 0); `POST /api/v1/metrics/reset` lo pone a cero (T-12, T-13).
+- Orden de depuración solo por Serie `GET /api/v1/debug/pixels {"output":<i>,"count":<n>}` (n de 1 a 300): vuelca los píxeles de una salida tal como están en el bus, tras el límite de potencia. Nuevo código de error `insufficient_memory` (T-14).
+- Entorno `native` de PlatformIO con pruebas unitarias en el host de la librería `firmware/lib/dux_logic` (T-07, T-08).
 - Actualización OTA por WiFi del firmware y de la web (LittleFS): página `/update` embebida en el firmware, `GET /api/v1/system/update` (estado y particiones) y `POST /api/v1/system/update?target=firmware|filesystem` (multipart). Durante la escritura se pausan el render, el audio y las escrituras en flash. Al actualizar la web se conservan `config.json`, perfiles, paletas y estado. Guía en `docs/wiki/OTA.md`.
 - Validación de la imagen nueva a los 60 s de funcionamiento (rollback automático si el bootloader lo tiene activo; se indica en `rollbackSupported`).
 - Las releases incluyen `littlefs.bin` de cada placa.
@@ -15,6 +22,19 @@ The format is based on Keep a Changelog.
 - Tabla de particiones `partitions_ota_4mb.csv` (2 × 1,625 MB de firmware + 640 KB de LittleFS + coredump) en lugar de `huge_app.csv`. **Requiere una grabación por USB (firmware y filesystem) que borra la configuración guardada**: ver la migración en `docs/wiki/OTA.md`.
 
 - Outdated documentation fixed: wiki page versions, broken links and "known discrepancy" notes (T-04).
+- **Cambia lo que se ve:** `addPixel` suma cada canal con saturación en 255 en lugar de desbordar (Gradient Meteor y Scanning Pulse) (T-09).
+- **Cambia lo que se ve:** el `blur` del lienzo es simétrico y ya no arrastra la luz hacia un lado (Scanning Pulse y demás efectos que lo usan) (T-10).
+- **Cambia lo que se ve:** con audio reactivo, la ganancia respeta los límites del llamador y nunca supera el brillo elegido, también en los efectos que la multiplican (Stellar Twinkle, Trig Ribbon, Bouncing Physics) (T-11).
+- **Cambia lo que se ve:** las transiciones guardan y mezclan los frames sin límite de potencia y el límite se aplica una sola vez, sobre la mezcla: con el límite activo ya no se oscurecen durante la transición (T-16).
+- Un solo `show()` por ciclo de render, llamado por el gestor de efectos y no por cada efecto, también durante las transiciones (T-15).
+- Audio Spectrum dibuja también la cuarta salida (con los bajos y su destello de beat) cuando hay 4 salidas (T-17).
+- Streaming (DDP/E1.31): los buffers se redimensionan solo con su mutex tomado, y un frame de tamaño distinto a la configuración vigente se descarta (T-19). El render decide si hay render externo con un booleano atómico; un cambio de modo `sync` tarda hasta 10 ms más en notarse (T-20).
+- La CI compila y publica solo el entorno `esp32dev` (T-74).
+
+### Known limitations
+- **Rendimiento (RNF-1 no se cumple):** los `fps` cumplen (>= 40) en las cinco escenas medidas, pero el tiempo por frame supera los límites (media <= 8000 us, máximo <= 15000 us) en smooth (Lava Flow), aggressive (Audio Neon EQ), Polar Ice y Trig Ribbon. Mejora entre un 29 % y un 60 % frente a 1.0.0-beta1. Medidas en `docs/baseline/BASELINE_entrega1_2026-12-05.md`.
+- **Carrera en el streaming (RI-22 (a), no corregida por decisión del usuario del 2026-11-29):** `renderExternalFrame` escribe en el driver sin el mutex de CoreState; una reconfiguración de `gpio` o un perfil aplicado durante el streaming puede usar memoria liberada o mezclar tamaños.
+- ESP32-C3 y ESP32-S3 no están probados en placa ni compilados en esta versión (DT-15); los releases publican solo el binario de `esp32dev` (PQ-6).
 
 ### Removed
 - Three historical documents from `docs/` (former project memory, monorepo context transfer and the core/full F0 audit; recoverable from git history): their live content moved to `doc/decisiones-arquitectura.md` and `docs/baseline/MEDIDAS-CORE-FULL-F0.md` (T-01 to T-03).

@@ -1,8 +1,13 @@
 /*
- * duxman-led next - v0.3.7-beta
+ * duxman-led next
  * Licensed under the Apache License 2.0
  * File: firmware/src/core/BuildProfile.h
- * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: valores por defecto del perfil de compilacion (placa, pin y numero
+ * de LEDs, version y fecha del firmware) si platformio.ini no los define.
+ * Ultimo cambio: T-22 (RF-28, RNF-6) version 1.0.0-beta2 y fecha 2026-12-05
+ * sincronizadas con tools/version.py.
  */
 
 #pragma once
@@ -20,11 +25,11 @@
 #endif
 
 #ifndef DUX_FW_VERSION
-#define DUX_FW_VERSION "0.6.4-alpha"
+#define DUX_FW_VERSION "1.0.0-beta2"
 #endif
 
 #ifndef DUX_FW_DATE
-#define DUX_FW_DATE "2026-07-23"
+#define DUX_FW_DATE "2026-12-05"
 #endif
 
 #ifndef DUX_FW_BRANCH

@@ -1,0 +1,746 @@
+{
+  "meta": {
+    "suite": "Efectos, driver LED y validación GPIO",
+    "plan": "doc/pruebas/2026-11-29-efectos-y-gpio/plan.md",
+    "fecha": "2026-12-05T17:24:29",
+    "entorno": "esp32dev",
+    "version": "e2362bb",
+    "ejecutado_por": "duxma",
+    "interactivo": true,
+    "veredicto": "incompleto",
+    "hasta_fase": "",
+    "nivel": "entrega",
+    "avisos": []
+  },
+  "resultados": [
+    {
+      "id": "PF-01",
+      "caso": "Compilan esp32dev y los entornos de RNF-6 activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-02",
+      "caso": "Un entorno inexistente y un enlace roto sintético se rechazan con claridad",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-03",
+      "caso": "pio test -e native ejecuta pruebas y todas pasan",
+      "requisitos": [
+        "RF-30"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-04",
+      "caso": "Enlaces de docs/ resueltos y sin referencias a los tres documentos borrados",
+      "requisitos": [
+        "F0-DOC"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-05",
+      "caso": "Baseline de las cinco escenas presente",
+      "requisitos": [
+        "RNF-1",
+        "RNF-4"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-116",
+      "caso": "Matriz de la CI: solo los entornos de placa activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-06",
+      "caso": "showCount por salida y reset a cero",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "bloqueado",
+      "motivo": "no se puede conectar con http://duxman-led-03.local/api/v1/state: <urlopen error [Errno 11001] getaddrinfo failed>",
+      "pasos": [
+        "GET http://duxman-led-03.local/api/v1/state"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 2.7,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-07",
+      "caso": "Un show() por ciclo y salida",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-08",
+      "caso": "Durante una transición, como mucho un show() por ciclo",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-09",
+      "caso": "Volcado de un Fijo naranja en orden lógico",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "bloqueado",
+      "motivo": "no se puede conectar con http://duxman-led-03.local/api/v1/state: <urlopen error [Errno 11001] getaddrinfo failed>",
+      "pasos": [
+        "GET http://duxman-led-03.local/api/v1/state"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 2.26,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-10",
+      "caso": "debug/pixels con parámetros inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "bloqueado",
+      "motivo": "no se puede conectar con http://duxman-led-03.local/api/v1/metrics: <urlopen error [Errno 11001] getaddrinfo failed>",
+      "pasos": [
+        "✔ {'output': 0, 'count': 0} → invalid_parameter",
+        "✔ {'output': 0, 'count': 301} → invalid_parameter",
+        "✔ {'output': 0, 'count': -1} → invalid_parameter",
+        "✔ {'output': 9, 'count': 5} → invalid_parameter",
+        "✔ {'output': -1, 'count': 5} → invalid_parameter",
+        "✔ {'output': 0, 'count': 'x'} → invalid_parameter",
+        "✔ {'output': 0, 'count': None} → invalid_parameter",
+        "✔ {} → invalid_parameter",
+        "✔ el volcado responde ok con píxeles",
+        "GET http://duxman-led-03.local/api/v1/metrics"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 2.49,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-11",
+      "caso": "debug/pixels en los límites de count",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "bloqueado",
+      "motivo": "no se puede conectar con http://duxman-led-03.local/api/v1/config/gpio: <urlopen error [Errno 11001] getaddrinfo failed>",
+      "pasos": [
+        "GET http://duxman-led-03.local/api/v1/config/gpio"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 2.27,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-12",
+      "caso": "Tramas hostiles por Serie",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "bloqueado",
+      "motivo": "no se puede conectar con http://duxman-led-03.local/api/v1/metrics: <urlopen error [Errno 11001] getaddrinfo failed>",
+      "pasos": [
+        "trama «vacía» enviada",
+        "trama «solo salto» enviada",
+        "trama «sin terminador» enviada",
+        "trama «basura binaria» enviada",
+        "trama «trama de 4 KB» enviada",
+        "trama «dos órdenes juntas» enviada",
+        "trama «orden partida» enviada",
+        "trama «minúsculas» enviada",
+        "trama «parámetro fuera de rango» enviada",
+        "trama «parámetro negativo» enviada",
+        "trama «CRLF» enviada",
+        "trama «UTF-8 multibyte» enviada",
+        "GET http://duxman-led-03.local/api/v1/metrics"
+      ],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 8.36,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-13",
+      "caso": "Los 22 efectos dan un volcado no vacío",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-14",
+      "caso": "Efecto inexistente",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-15",
+      "caso": "Ganancia reactiva nunca por encima del brillo elegido",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-16",
+      "caso": "Brillo en los límites",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-17",
+      "caso": "Brillo con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-18",
+      "caso": "Brillo con números hostiles",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-19",
+      "caso": "Transición fade sin doble límite de potencia",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-20",
+      "caso": "Transición wipe: cada píxel es origen o destino",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-21",
+      "caso": "effectTransitionMs en los límites",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-22",
+      "caso": "effectTransitionMs con tipos inválidos",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-23",
+      "caso": "effectTransitionMs con números hostiles",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-24",
+      "caso": "effectTransitionStyle inválido",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-25",
+      "caso": "Colores inválidos",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-26",
+      "caso": "Colores con textos hostiles",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-27",
+      "caso": "Cuerpos JSON inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-28",
+      "caso": "JSON hostiles contra PATCH /state",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-29",
+      "caso": "Cuerpos grandes",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-30",
+      "caso": "Ráfaga de cambios de efecto con transición",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-31",
+      "caso": "Suma saturada en el cruce de dos luces (UAT-3)",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-32",
+      "caso": "Blur simétrico (UAT-4)",
+      "requisitos": [
+        "RF-4"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-33",
+      "caso": "Con música y brillo 30 nada supera 30 (UAT-6)",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-34",
+      "caso": "La cuarta salida de Audio Spectrum se dibuja (UAT-9)",
+      "requisitos": [
+        "RF-9"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-35",
+      "caso": "reactiveToAudio con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-36",
+      "caso": "[Informativo] 30 s de DDP con reconfiguración de ledCount por segundo (UAT-1, limitación conocida)",
+      "requisitos": [
+        "RF-1"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-37",
+      "caso": "fftSize válidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-38",
+      "caso": "fftSize inválidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-39",
+      "caso": "fftSize en el borde del conjunto",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-40",
+      "caso": "Regresión de contrato: tools/test-api.py",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "interrumpido por el usuario",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    }
+  ]
+}

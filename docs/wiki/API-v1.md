@@ -95,6 +95,14 @@ Ejecuta esas operaciones solo con valores revisados y hardware de laboratorio.
 | POST | `/system/update?target=firmware\|filesystem` | Subir `firmware.bin` o `littlefs.bin` (multipart, campo `file`) y reiniciar |
 | POST, GET | `/debug/log`, `/marcalog` | Imprime mensaje por consola Serial de depuración (`[MARCALOG] <texto>`) |
 | GET | `/diag` | Diagnostico de memoria y sistema |
+| GET | `/metrics` | Metricas de render (`fps`, `frameTimeAvgUs/MinUs/MaxUs`, `frameCount`, `heapFreeBytes`, `heapMinFreeBytes`, `renderStackWords`, `uptimeMs`, `showCount`) |
+| POST | `/metrics/reset` | Pone a cero las metricas de render y `showCount` |
+
+`showCount` es un array de enteros sin signo, uno por salida configurada (el indice es la salida; una salida desactivada vale 0): cuenta los envios reales al bus desde el arranque o el ultimo reset. Siempre esta presente (`[]` si no hay salidas). Con un efecto en marcha, su diferencia entre dos lecturas es igual a la de `frameCount` (un `show()` por ciclo).
+
+### Volcado de pixeles (solo Serie)
+
+`GET /api/v1/debug/pixels {"output":<i>,"count":<n>}` existe solo por la consola Serie, no por HTTP. `output` de 0 a 3 y `count` de 1 a 300. Responde `{"ok":true,"output":<i>,"pixels":[[r,g,b],...]}` (`[r,g,b,w]` si la salida es RGBW) con los primeros `n` pixeles tal como estan en el bus, en orden logico de color y tras el limite de potencia; si `n` supera los pixeles de la salida, devuelve solo los que tiene. Errores: `invalid_payload` (sin JSON), `invalid_json`, `invalid_parameter` (fuera de rango, no enteros o salida que el backend no controla) e `insufficient_memory`.
 
 ## Configuracion
 

@@ -1,6 +1,6 @@
 # 💡 DUXMAN LED — Firmware Modular de Iluminación para ESP32
 
-[![Versión](https://img.shields.io/badge/version-1.0.0--beta1-cyan.svg)](CHANGELOG.md)
+[![Versión](https://img.shields.io/badge/version-1.0.0--beta2-cyan.svg)](CHANGELOG.md)
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange.svg)](https://platformio.org/)
 [![ESP32](https://img.shields.io/badge/ESP32-Dual--Core%20%7C%20C3%20%7C%20S3-blue.svg)](https://www.espressif.com/)
 [![Render](https://img.shields.io/badge/Render-~62.5%20FPS-green.svg)](#arquitectura-tecnica)

@@ -3,11 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/drivers/LedDriver.h
  * Last commit: 2c35a63 - 2026-04-28
- * Version: 1.0.0
- * Ultima modificacion: 2026-12-02 14:28 +01:00
+ * Version: 1.0.1
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
  * Funcion: interfaz comun de los drivers LED (configuracion de salidas, buffer logico,
  * envio por salida con showCount y lectura del bus para el volcado).
- * Ultimo cambio: T-14 (RF-28) readBusPixel virtual pura para el volcado de pixeles por Serie.
+ * Ultimo cambio: T-16 (RF-7) outputPixelColor documentado como color sin limite de potencia.
  */
 
 #pragma once
@@ -98,6 +98,9 @@ public:
   }
 
   uint16_t outputLogicalPixelCount(uint8_t outputIndex) const;
+  // Color del frame logico SIN limite de potencia (T-16, RF-7). Lo leen la
+  // transicion de EffectManager y EffectEngine::getPixel. Lo que va al bus,
+  // ya limitado, se lee con readBusPixel().
   uint32_t outputPixelColor(uint8_t outputIndex, uint16_t pixelIndex) const;
 
   const LedDriverOutputConfig &outputConfig(uint8_t outputIndex) const;

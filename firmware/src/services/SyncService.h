@@ -2,11 +2,17 @@
  * duxman-led next
  * Licensed under the Apache License 2.0
  * File: firmware/src/services/SyncService.h
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: interfaz del servicio de sincronizacion (streaming DDP/E1.31 y cluster).
+ * Ultimo cambio: T-20 (RF-1) booleano atomico renderExternalActive_ que publica
+ * tick y lee dux-render (isRenderingExternal), DA-5 c.
  */
 
 #pragma once
 
 #include <Arduino.h>
+#include <atomic>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <WiFiUdp.h>
@@ -55,7 +61,14 @@ public:
   Stats statsSnapshot() const;
   bool isEnabled() const;
   bool isConnected() const;
+  // Calcula si hay render externo leyendo syncConfig_ (String). Solo para
+  // dux-control (tick y API): dux-render usa isRenderingExternal() (DA-5 c).
   bool shouldRenderExternal() const;
+  // Valor de shouldRenderExternal() publicado por tick cada 10 ms. Es lo
+  // unico que lee dux-render para decidir el render externo: no toca
+  // syncConfig_ ni sus String (T-20, DA-5 c). Un cambio de modo `sync` tarda
+  // hasta un tick en notarse en el render.
+  bool isRenderingExternal() const;
   String normalizedRole() const;
   bool renderExternalFrame(LedDriver &ledDriver, const CoreState &stateSnapshot);
   String buildStateJson() const;
@@ -78,6 +91,9 @@ private:
   static constexpr uint16_t kE131Port = 5568;
   static constexpr size_t kMaxE131PacketLength = 1500;
   static constexpr uint32_t kClusterSyncIntervalMs = 100;
+  // Espera maxima por frameMutex_ al redimensionar los buffers del streaming
+  // (T-19). Si vence, ensureFrameBuffers reintenta en el siguiente tick.
+  static constexpr uint32_t kFrameMutexWaitMs = 2;
 
   void ensureFrameBuffers();
   void resetStagingFrame();
@@ -137,4 +153,8 @@ private:
   uint32_t clusterLastSequenceRx_ = 0;
   uint32_t clusterLastSentAtMs_ = 0;
   bool timeoutLatched_ = false;
+  // Escribe solo tick (dux-control, store release); lee dux-render
+  // (isRenderingExternal, load acquire). T-20, DA-5 c.
+  std::atomic<bool> renderExternalActive_{false};
+  void publishRenderExternal();
 };

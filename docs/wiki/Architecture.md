@@ -76,6 +76,8 @@ El stack de sincronizacion multi-nodo esta completado:
 - S5: banner de conexion y telemetria runtime
 - S6: configuracion de sync por API (`/api/v1/sync/*`)
 
+> **Limitacion conocida (RI-22 (a), no corregida por decision del usuario del 2026-11-29):** `SyncService::renderExternalFrame` escribe en el driver sin el mutex de CoreState. Una reconfiguracion de `gpio` o un perfil aplicado durante el streaming puede usar memoria liberada o mezclar tamaños. Lo que si esta protegido: los buffers del streaming se redimensionan solo con `frameMutex_` tomado y un frame de tamaño distinto a la configuracion vigente se descarta (T-19); el render decide si hay render externo con un booleano atomico que publica `tick` (T-20).
+
 ## UI embebida
 
 Paginas principales servidas desde LittleFS (`data/ui`), con fallback automatico al HTML embebido si falta algun archivo.

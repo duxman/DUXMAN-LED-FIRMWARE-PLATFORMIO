@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectAudioPulse.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Audio Pulse; dibuja en el buffer un pulso que sigue el nivel de audio.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/audio-reactive/EffectAudioPulse.h"
@@ -93,5 +97,4 @@ void EffectAudioPulse::renderFrame() {
       led.setPixelColor(outIdx, px, scaleColorFloat(col, clamp01(intensity) * brightness));
     }
   }
-  led.show();
 }

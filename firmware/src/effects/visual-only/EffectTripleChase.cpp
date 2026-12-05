@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectTripleChase.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Triple Chase; dibuja en el buffer tres puntos que se persiguen.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/visual-only/EffectTripleChase.h"
@@ -75,6 +79,4 @@ void EffectTripleChase::renderFrame() {
     canvas.blur(static_cast<uint8_t>(8.0f + 10.0f * levelNorm));
     canvas.flushToDriver(led, outIdx);
   }
-
-  led.show();
 }

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0-beta1",
+  "version": "1.0.0-beta2",
   "versionCode": 26,
-  "buildDate": "2026-11-08",
+  "buildDate": "2026-12-05",
   "branch": "main",
   "features": [
     "Client sync audio and effect suppression: automatic bypass of local microphone and EffectManager when receiving active LedFx or cluster frames",

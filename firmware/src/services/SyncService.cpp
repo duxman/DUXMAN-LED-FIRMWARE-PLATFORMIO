@@ -2,6 +2,12 @@
  * duxman-led next
  * Licensed under the Apache License 2.0
  * File: firmware/src/services/SyncService.cpp
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: servicio de sincronizacion; recibe streaming DDP/E1.31 en dux-control,
+ * lo pinta en el driver desde dux-render y publica/recibe el estado del cluster.
+ * Ultimo cambio: T-20 (RF-1) tick publica el render externo en un booleano
+ * atomico y renderExternalFrame (dux-render) solo lee ese booleano (DA-5 c).
  */
 
 #include "services/SyncService.h"
@@ -74,6 +80,7 @@ void SyncService::tick(uint32_t nowMs, CoreState &coreState) {
     stats_.sourceAlive = false;
     timeoutLatched_ = false;
     updateDerivedHealth(nowMs);
+    publishRenderExternal();
     return;
   }
 
@@ -92,6 +99,20 @@ void SyncService::tick(uint32_t nowMs, CoreState &coreState) {
   }
 
   updateDerivedHealth(nowMs);
+  publishRenderExternal();
+}
+
+// Publica para dux-render si hay render externo (T-20, DA-5 c). Corre en
+// dux-control al final de cada tick (cada 10 ms), despues de recibir, hacer
+// commit del frame y actualizar sourceAlive, que es cuando shouldRenderExternal()
+// puede cambiar. dux-render solo lee este booleano (isRenderingExternal) y no
+// los String de syncConfig_, que la API reescribe en dux-control sin mutex.
+void SyncService::publishRenderExternal() {
+  renderExternalActive_.store(shouldRenderExternal(), std::memory_order_release);
+}
+
+bool SyncService::isRenderingExternal() const {
+  return renderExternalActive_.load(std::memory_order_acquire);
 }
 
 const SyncConfig &SyncService::config() const {
@@ -160,8 +181,28 @@ String SyncService::normalizedRole() const {
   return normalizeSyncRole(syncConfig_.role);
 }
 
+// Pinta en el driver el ultimo frame DDP/E1.31 recibido. Corre en dux-render.
+//
+// RIESGO ACEPTADO RG-3 (decision del usuario del 2026-11-29, DA-5 a): esta
+// funcion escribe en el driver (clear, setPixelColor, setOutputColor, show) y
+// lee su configuracion SIN tomar el mutex de CoreState. Si durante el
+// streaming se reconfigura `gpio` o se aplica un perfil (dux-control
+// reconfigura el driver con ese mutex), el frame puede salir incorrecto o
+// usar memoria del driver ya liberada. No se corrige; solo se documenta.
+//
+// Lo que si queda protegido (T-19): los buffers del streaming solo se leen
+// con frameMutex_ tomado, y un frame cuyos buffers (frameBufferSize_) no
+// miden 3 B por pixel logico de las salidas activas que declara el driver se
+// descarta sin escribir ni enviar nada (DA-5 d, PA-2). Esa comprobacion no
+// toma el mutex de CoreState, asi que la lectura del tamano del driver
+// tambien entra en RG-3.
+//
+// Decide con el booleano atomico que publica tick (T-20, DA-5 c): ninguna
+// lectura de syncConfig_ desde dux-render. Si el booleano llega con hasta un
+// tick de retraso, las comprobaciones de abajo (frontBuffer_ bajo frameMutex_
+// y tamano del frame) siguen protegiendo los buffers.
 bool SyncService::renderExternalFrame(LedDriver &ledDriver, const CoreState &stateSnapshot) {
-  if (!shouldRenderExternal()) {
+  if (!isRenderingExternal()) {
     return false;
   }
 
@@ -170,6 +211,22 @@ bool SyncService::renderExternalFrame(LedDriver &ledDriver, const CoreState &sta
   }
 
   if (frontBuffer_ == nullptr || frontBufferLength_ == 0) {
+    xSemaphoreGive(frameMutex_);
+    return false;
+  }
+
+  // DA-5 d: descartar el frame si los buffers no corresponden a la
+  // configuracion vigente del driver (p. ej. gpio cambiado y ensureFrameBuffers
+  // aun no ha redimensionado). Ni clear, ni show, ni showCount.
+  size_t driverFrameBytes = 0;
+  for (uint8_t outputIndex = 0; outputIndex < ledDriver.outputCount(); ++outputIndex) {
+    const LedDriverOutputConfig &output = ledDriver.outputConfig(outputIndex);
+    if (!output.enabled) {
+      continue;
+    }
+    driverFrameBytes += static_cast<size_t>(output.isDigital ? 1 : output.ledCount) * 3;
+  }
+  if (driverFrameBytes != frameBufferSize_) {
     xSemaphoreGive(frameMutex_);
     return false;
   }
@@ -299,9 +356,22 @@ String SyncService::buildConnectionJson() const {
   return out;
 }
 
+// Redimensiona frontBuffer_ y stagingBuffer_ cuando cambia la configuracion
+// de salidas (T-19, DA-5 b). Corre en dux-control (begin/tick) mientras
+// dux-render puede estar leyendo frontBuffer_ en renderExternalFrame, asi que
+// la liberacion y la reserva solo se hacen con frameMutex_ tomado. La espera
+// es acotada (kFrameMutexWaitMs): si no se obtiene, no se toca nada y se
+// reintenta en el siguiente tick (cada 10 ms). Mientras tanto renderExternalFrame
+// descarta los frames porque el tamano no coincide con el driver (DA-5 d).
+// Unico sitio que libera o reserva estos buffers; commitStagingFrame solo
+// intercambia punteros, tambien con frameMutex_.
 void SyncService::ensureFrameBuffers() {
   const size_t requiredBytes = totalFrameBytes();
   if (requiredBytes == frameBufferSize_) {
+    return;
+  }
+
+  if (frameMutex_ == nullptr || xSemaphoreTake(frameMutex_, pdMS_TO_TICKS(kFrameMutexWaitMs)) != pdTRUE) {
     return;
   }
 
@@ -324,6 +394,7 @@ void SyncService::ensureFrameBuffers() {
   resetE131Assembly();
 
   if (frameBufferSize_ == 0) {
+    xSemaphoreGive(frameMutex_);
     return;
   }
 
@@ -335,11 +406,13 @@ void SyncService::ensureFrameBuffers() {
     frontBuffer_ = nullptr;
     stagingBuffer_ = nullptr;
     frameBufferSize_ = 0;
+    xSemaphoreGive(frameMutex_);
     return;
   }
 
   memset(frontBuffer_, 0, frameBufferSize_);
   memset(stagingBuffer_, 0, frameBufferSize_);
+  xSemaphoreGive(frameMutex_);
 }
 
 void SyncService::resetStagingFrame() {

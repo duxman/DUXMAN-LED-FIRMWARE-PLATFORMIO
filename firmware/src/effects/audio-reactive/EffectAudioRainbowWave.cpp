@@ -2,6 +2,10 @@
  * duxman-led next - v0.3.11-beta
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/audio-reactive/EffectAudioRainbowWave.cpp
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Audio Rainbow Wave; dibuja en el buffer una onda arcoiris modulada por el audio.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/audio-reactive/EffectAudioRainbowWave.h"
@@ -101,6 +105,4 @@ void EffectAudioRainbowWave::renderFrame() {
       led.setPixelColor(outIdx, px, pixelColor);
     }
   }
-
-  led.show();
 }

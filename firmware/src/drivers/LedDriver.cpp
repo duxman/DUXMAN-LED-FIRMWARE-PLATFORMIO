@@ -3,6 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/drivers/LedDriver.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: base comun de los drivers LED: configuracion de salidas, limite de
+ * potencia, frame logico (sin limite) y envio por salida con showCount.
+ * Ultimo cambio: T-16 (RF-7) frameColors_ guarda el color sin limite; outputLevels_ sigue limitado.
  */
 
 #include "drivers/LedDriver.h"
@@ -206,8 +211,10 @@ void LedDriver::setOutputColor(uint8_t outputIndex, uint32_t color) {
 
 	const uint32_t offset = outputOffsets_[outputIndex];
 	const uint16_t logicalCount = outputLogicalCounts_[outputIndex];
+	// frameColors_ guarda el color sin limite (T-16, RF-7): la transicion mezcla
+	// sobre el y el limite se aplica una sola vez, al escribir el bus.
 	for (uint16_t pixelIndex = 0; pixelIndex < logicalCount; ++pixelIndex) {
-		frameColors_[offset + pixelIndex] = limitedColor;
+		frameColors_[offset + pixelIndex] = color;
 	}
 }
 
@@ -231,7 +238,7 @@ void LedDriver::setPixelColor(uint8_t outputIndex, uint16_t pixelIndex, uint32_t
 		logicalIndex = pixelIndex;
 	}
 
-	frameColors_[outputOffsets_[outputIndex] + logicalIndex] = limitedColor;
+	frameColors_[outputOffsets_[outputIndex] + logicalIndex] = color;  // sin limite (T-16)
 }
 
 uint16_t LedDriver::outputLogicalPixelCount(uint8_t outputIndex) const {

@@ -3,6 +3,11 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectManager.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: gestor de efectos; elige el efecto activo, gestiona su ciclo de vida y la
+ * transicion entre efectos, y envia el frame con un solo show() por ciclo.
+ * Ultimo cambio: T-15 (RF-8) show() unico al final de renderFrame(); la transicion ya no lo llama.
  */
 
 #include "effects/EffectManager.h"
@@ -251,8 +256,7 @@ struct EffectManager::Impl {
         driver.setOutputColor(outputIndex, out);
       }
     }
-
-    driver.show();
+    // Sin show(): lo hace renderFrame() una sola vez por ciclo (T-15, RF-8).
   }
 };
 
@@ -303,8 +307,8 @@ void EffectManager::renderFrame() {
     // un Show() DMA y luego escribir en el mismo buffer dentro de
     // activeEffect.renderFrame() (mas abajo, en el mismo ciclo) produce una
     // carrera de datos que corrompe la trama y enciende pixeles aleatorios.
-    // El buffer limpio se enviara al strip en el show() del primer frame del
-    // nuevo efecto.
+    // El buffer limpio se enviara al strip en el show() unico de este ciclo,
+    // al final de renderFrame().
     impl_->driver.clear();
 
     // Activar log de diagnostico para el primer frame del nuevo efecto.
@@ -314,8 +318,12 @@ void EffectManager::renderFrame() {
     impl_->lastEffectId = impl_->state.effectId;
   }
 
+  // Un solo show() por ciclo (T-15, RF-8, DA-4): el efecto solo escribe el
+  // buffer, la transicion lo mezcla y el gestor lo envia al final. Ningun
+  // efecto llama a show().
   activeEffect.renderFrame();
   impl_->applyTransitionFrame();
+  impl_->driver.show();
   impl_->state.unlock();
 }
 

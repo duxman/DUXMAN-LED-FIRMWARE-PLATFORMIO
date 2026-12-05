@@ -2,6 +2,10 @@
  * duxman-led next - v0.3.9-beta
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectAudioSpectrum.cpp
+ * Version: 1.0.1
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Audio Spectrum; dibuja en el buffer las bandas del espectro de audio por salida.
+ * Ultimo cambio: T-17 (RF-9) en modo A la salida activa k usa la banda k mod 3; la cuarta repite los bajos.
  */
 
 #include "effects/audio-reactive/EffectAudioSpectrum.h"
@@ -158,24 +162,27 @@ void EffectAudioSpectrum::renderFrame() {
 
   if (ppOutputs >= 3) {
     // ── Modo A: una salida por banda ────────────────────────────────────
-    uint8_t bandIdx = 0;
-    for (uint8_t o = 0; o < led.outputCount() && bandIdx < 3; ++o) {
+    // RF-9 / RN-6: la salida activa de posición k (digitales incluidas) usa la
+    // banda k mod 3; con 4 salidas la cuarta repite los bajos con su destello.
+    uint8_t activePos = 0;
+    for (uint8_t o = 0; o < led.outputCount(); ++o) {
       const LedDriverOutputConfig &out = led.outputConfig(o);
       if (!out.enabled) continue;
+
+      const uint8_t bandIdx = activePos % 3;
+      ++activePos;
 
       if (!led.supportsPerPixelColor(o)) {
         // Salida digital: brillo proporcional a la banda.
         const float g = bands[bandIdx] * (beatFlashApplied > 0.0f && bandIdx == 0
                                           ? clamp01(1.0f + beatFlashApplied) : 1.0f);
         led.setOutputColor(o, scaleColorFloat(cols[bandIdx], clamp01(g) * brightness));
-        ++bandIdx;
         continue;
       }
 
       // VU band completa en la salida.
       const float bf = (bandIdx == 0) ? beatFlashApplied : 0.0f;
       drawBand(led, o, 0, out.ledCount, bands[bandIdx], bf, cols[bandIdx], brightness);
-      ++bandIdx;
     }
   } else {
     // ── Modo B: segmentos dentro de cada salida ──────────────────────────
@@ -208,6 +215,4 @@ void EffectAudioSpectrum::renderFrame() {
       }
     }
   }
-
-  led.show();
 }

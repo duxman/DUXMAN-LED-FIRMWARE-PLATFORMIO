@@ -1,4 +1,4 @@
-<!-- GENERADO por tools/estado.py el 2026-12-02 14:29. No editar: se regenera desde los documentos. -->
+<!-- GENERADO por tools/estado.py el 2026-12-05 19:16. No editar: se regenera desde los documentos. -->
 
 # Estado del proyecto
 
@@ -7,18 +7,9 @@
 ### Tareas: Efectos, driver LED y validación GPIO (tres entregas)
 
 - **Documento:** `doc/tareas/2026-11-28-efectos-y-gpio.md` · cuestionado
-- **Fase actual:** F1 · Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) (4 de 14 tareas hechas)
+- **Fase actual:** F1 · Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) (13 de 14 tareas hechas)
 - **Próxima entrega (UAT):** al cerrar F1 — es la fase actual
-- **En marcha:** T-13 · Exponer showCount en las métricas · por verificar
-- **En marcha:** T-14 · Volcar los píxeles de una salida por Serie · por verificar
 - **En marcha:** T-75 · Quitar la barra del nombre del zip en la CI · por verificar
-- **Bloqueada:** T-15 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-16 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-17 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-19 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-20 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-21 · desarrollo firmware: escala semanal
-- **Bloqueada:** T-22 · desarrollo firmware: escala semanal
 - **Bloqueada:** T-23 · desarrollo firmware: escala semanal
 - **Bloqueada:** T-24 · desarrollo firmware: escala semanal
 - **Bloqueada:** T-25 · desarrollo firmware: escala semanal
@@ -74,7 +65,7 @@
 | Fase | Objetivo | Tareas hechas | Entregable | Estado |
 |---|---|---|---|---|
 | F0 | Preparar: unificar `docs/`, medir el baseline en ESP32 DevKit, crear el entorno `native`, extraer la lógica de píxel con su caracterización y dejar la matriz de la CI en `esp32dev` | 9/9 | no | cerrada |
-| F1 | Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) | 4/14 | sí | pendiente |
+| F1 | Entrega 1 · Correcciones visibles, diagnóstico y dos carreras del streaming (la del driver se documenta) | 13/14 | sí | pendiente |
 | F2 | Entrega 2 · Validación del ESP32 | 0/21 | sí | pendiente |
 | F3 | Entrega 3 · Render interno | 0/24 | sí | pendiente |
 | F4 | G6 · Opciones por salida (cortable) | 0/5 | sí | pendiente |
@@ -90,7 +81,7 @@
 
 ## Última prueba funcional
 
-Efectos, driver LED y validación GPIO · 2026-12-01T11:26:02 · hasta F0 · nivel fase · **apto** · `doc/pruebas/2026-11-29-efectos-y-gpio/resultados-2026-12-01-112602.json`
+Efectos, driver LED y validación GPIO · 2026-12-05T18:44:49 · plan completo · nivel entrega · **no apto** · `doc/pruebas/2026-11-29-efectos-y-gpio/resultados-2026-12-05-184449.json`
 
 ## Diseño de código existente
 

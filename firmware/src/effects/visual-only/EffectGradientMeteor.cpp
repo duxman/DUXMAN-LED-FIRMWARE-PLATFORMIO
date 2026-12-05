@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectGradientMeteor.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Gradient Meteor; dibuja en el buffer un meteoro con estela en degradado.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/visual-only/EffectGradientMeteor.h"
@@ -81,6 +85,4 @@ void EffectGradientMeteor::renderFrame() {
     }
     canvas.flushToDriver(led, outIdx);
   }
-
-  led.show();
 }

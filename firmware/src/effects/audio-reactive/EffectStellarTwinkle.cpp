@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectStellarTwinkle.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Stellar Twinkle; dibuja en el buffer destellos de estrellas sobre un fondo.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/audio-reactive/EffectStellarTwinkle.h"
@@ -88,6 +92,4 @@ void EffectStellarTwinkle::renderFrame() {
       led.setPixelColor(outIdx, px, addColor(base, star));
     }
   }
-
-  led.show();
 }

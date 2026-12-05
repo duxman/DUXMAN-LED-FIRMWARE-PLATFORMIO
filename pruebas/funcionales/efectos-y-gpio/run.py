@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Pruebas funcionales: efectos, driver LED y validación GPIO (plan: doc/pruebas/2026-11-29-efectos-y-gpio/plan.md).
 
-Versión: 1.1.0
-Fecha: 2026-12-02 14:28 +01:00
+Versión: 1.1.3
+Fecha: 2026-12-05 19:14 +01:00
 Función: ejecuta y guía los casos PF del plan de pruebas funcionales contra la placa y el repositorio.
+Último cambio: PF-20 usa un wipe de 1500 ms y muestrea la salida activa de más LEDs (a igualdad, la última).
 
 Ejecutar desde la raíz del repositorio:
     python.exe pruebas/funcionales/efectos-y-gpio/run.py --config pruebas/funcionales/efectos-y-gpio/config.json \
@@ -181,7 +182,9 @@ def guarda(ctx, gpio=False, mic=False, estado=True, sync=False, perfil=False):
         try:
             for _ in range(2):
                 if g is not None:
-                    api(ctx, "PATCH", "/config/gpio", {"gpio": g})
+                    est, r = api(ctx, "PATCH", "/config/gpio", {"gpio": g})
+                    if est != 200:
+                        ctx.evidencia(f"restauración de GPIO y potencia rechazada: {est} {r}")
                 if m is not None:
                     api(ctx, "PATCH", "/config/microphone", {"microphone": m})
             if sy is not None:
@@ -191,6 +194,9 @@ def guarda(ctx, gpio=False, mic=False, estado=True, sync=False, perfil=False):
             if e:
                 cuerpo = {k: e[k] for k in ESTADO_CLAVES if k in e}
                 api(ctx, "PATCH", "/state", cuerpo)
+                # primaryColors deja la paleta en manual: la paleta se repone después y por separado.
+                if es_int(e.get("paletteId"), 0, 2**15):
+                    api(ctx, "PATCH", "/state", {"paletteId": e["paletteId"]})
         except Exception as ex:  # noqa: BLE001
             ctx.evidencia(f"restauración incompleta: {type(ex).__name__}: {ex}")
 
@@ -306,8 +312,13 @@ def hex_(r, g, b):
     return f"#{r:02X}{g:02X}{b:02X}"
 
 
+def tres(*colores):
+    """primaryColors exige exactamente 3 elementos: repite en ciclo los colores dados hasta completarlos."""
+    return [colores[i % len(colores)] for i in range(3)]
+
+
 def fijo(ctx, color="#FFFFFF", brillo=255, esperar=0.8, **extra):
-    fijar(ctx, power=True, effect=extra.pop("effect", "fixed"), sectionCount=1, primaryColors=[color], brightness=brillo,
+    fijar(ctx, power=True, effect=extra.pop("effect", "fixed"), sectionCount=1, primaryColors=tres(color), brightness=brillo,
           effectTransitionMs=0, **extra)
     time.sleep(esperar)
 
@@ -318,20 +329,11 @@ def sin_potencia(ctx, activa=False, ma=300):
 
 
 def efectos(ctx):
-    est, j = api(ctx, "GET", "/effects")
-    ctx.comprobar(est == 200, "GET /effects responde 200", est)
-    items = j.get("effects", j) if isinstance(j, dict) else j
-    ids = []
-    for it in items if isinstance(items, list) else []:
-        if isinstance(it, str):
-            ids.append(it)
-        elif isinstance(it, dict):
-            c = next((it[k] for k in ("key", "slug", "id") if isinstance(it.get(k), str)), None)
-            if c is None and isinstance(it.get("name"), str):
-                c = re.sub(r"\W+", "_", it["name"].strip().lower())
-            if c:
-                ids.append(ctx.config.get("efectos", {}).get(c, c))
-    return ids
+    """Claves del catálogo: «availableEffects» de GET /state (GET /effects devuelve la persistencia, no el catálogo)."""
+    items = leer_estado(ctx).get("availableEffects")
+    ctx.comprobar(isinstance(items, list), "GET /state trae la lista availableEffects", type(items).__name__)
+    claves = [it["key"] for it in items if isinstance(it, dict) and isinstance(it.get("key"), str)]
+    return [ctx.config.get("efectos", {}).get(c, c) for c in claves]
 
 
 def esperado_salida(c, b, k=255):
@@ -552,22 +554,37 @@ def pf07(ctx):
             ctx.comprobar(x >= 0.9 * fr, f"salida {i}: con frames que cambian, uno por ciclo ({x} ≥ 0,9·{fr})", x)
 
 
-@s.caso("PF-08", "Durante una transición, como mucho un show() por ciclo", requisitos=["RF-8"])
+@s.caso("PF-08", "Durante una transición, un show() por ciclo", requisitos=["RF-8"])
 def pf08(ctx):
+    # Tolerancia de lectura: /metrics copia showCount con el mutex de render y lee frameCount después, ya sin él, y
+    # frameCount sube tras soltarlo. Cada lectura puede desfasarse ±1 ciclo; la diferencia entre dos lecturas, ±2.
+    tolerancia = 2
     with guarda(ctx):
-        fijar(ctx, power=True, effectTransitionMs=1500, effectTransitionStyle="fade", primaryColors=["#FF0000"])
+        activas = [i for i, o in enumerate(gpio_actual(ctx)["outputs"]) if o.get("pin", -1) >= 0]
+        ctx.comprobar(bool(activas), "hay al menos una salida activa", activas)
+        fijar(ctx, power=True, effect="lava_flow", effectTransitionMs=1500, effectTransitionStyle="fade",
+              primaryColors=tres("#FF0000"))
         api(ctx, "POST", "/metrics/reset")
+        fijar(ctx, effect="fixed")
+        m0 = metricas(ctx)
         for i in range(30):
-            fijar(ctx, effect=["fixed", "lava_flow", "gradient"][i % 3])
+            fijar(ctx, effect=["lava_flow", "gradient", "fixed"][i % 3])  # transición siempre en curso
             time.sleep(0.5)
-        m = metricas(ctx)
-        for i, x in enumerate(m["showCount"]):
-            ctx.comprobar(x <= m["frameCount"] + 1, f"salida {i}: showCount {x} ≤ frameCount {m['frameCount']}", x)
+        m1 = metricas(ctx)
+        ciclos = m1["frameCount"] - m0["frameCount"]
+        ctx.comprobar(ciclos > 100, "se renderizaron más de 100 ciclos entre las dos lecturas", ciclos)
+        for i in activas:
+            envios = m1["showCount"][i] - m0["showCount"][i]
+            ctx.evidencia(f"salida {i}: Δ showCount={envios}, Δ frameCount={ciclos}")
+            ctx.comprobar(abs(envios - ciclos) <= tolerancia,
+                          f"salida {i}: Δ showCount {envios} = Δ frameCount {ciclos} (±{tolerancia})", envios - ciclos)
+            ctx.comprobar(m1["showCount"][i] <= m1["frameCount"] + 1, f"salida {i}: nunca más de un show() por ciclo",
+                          (m1["showCount"][i], m1["frameCount"]))
 
 
 @s.caso("PF-09", "Volcado de un Fijo naranja en orden lógico", requisitos=["RF-28"], tipo="mixta")
 def pf09(ctx):
-    with guarda(ctx):
+    with guarda(ctx, gpio=True):
         sin_potencia(ctx, False)
         fijo(ctx, "#FF8000", 255)
         px = pixeles(ctx, 0, 10)
@@ -618,14 +635,22 @@ def pf12(ctx):
 @s.caso("PF-13", "Los 22 efectos dan un volcado no vacío", requisitos=["RF-28"])
 def pf13(ctx):
     ids = efectos(ctx)
-    ctx.comprobar(len(ids) == 22, "GET /effects lista 22 efectos", (len(ids), ids))
-    with guarda(ctx):
+    ctx.comprobar(len(set(ids)) == 22 == len(ids), "el catálogo lista 22 efectos distintos", (len(ids), ids))
+    with guarda(ctx, gpio=True):
         sin_potencia(ctx, False)
-        fijar(ctx, power=True, brightness=200, effectTransitionMs=0)
+        n = gpio_actual(ctx)["outputs"][0]["ledCount"]
+        fijar(ctx, power=True, brightness=200, effectTransitionMs=0, primaryColors=["#FF0000", "#00FF00", "#0000FF"])
+        apagados = []
         for e in ids:
             fijar(ctx, effect=e)
+            # Varias muestras: un parpadeo o un destello puede estar apagado en un instante concreto.
+            fin, luz = time.time() + 3, False
             time.sleep(0.6)
-            ctx.comprobar(len(pixeles(ctx, 0, 10)) > 0, f"{e}: volcado no vacío")
+            while not luz and time.time() < fin:
+                luz = any(max(p[:3]) > 0 for p in pixeles(ctx, 0, min(300, n)))
+            if not luz:
+                apagados.append(e)
+        ctx.comprobar(not apagados, "ningún efecto deja el volcado todo a ceros (los de audio necesitan sonido)", apagados)
         vivo(ctx)
 
 
@@ -642,11 +667,11 @@ def pf14(ctx):
 
 @s.caso("PF-15", "Ganancia reactiva nunca por encima del brillo elegido", requisitos=["RF-6"])
 def pf15(ctx):
-    with guarda(ctx):
+    with guarda(ctx, gpio=True):
         sin_potencia(ctx, False)
         for e in ["stellar_twinkle", "trig_ribbon", "bouncing_physics", "audio_spectrum"]:
             for b in (30, 50, 255):
-                fijar(ctx, power=True, effect=e, brightness=b, reactiveToAudio=True, primaryColors=["#FFFFFF"], effectTransitionMs=0)
+                fijar(ctx, power=True, effect=e, brightness=b, reactiveToAudio=True, primaryColors=tres("#FFFFFF"), effectTransitionMs=0)
                 time.sleep(0.5)
                 mx = 0
                 for _ in range(8):
@@ -670,39 +695,59 @@ def pf18(ctx, v):
     campo_state(ctx, "brightness", v, es_int(v, 0, 255))
 
 
-def muestrear(ctx, segundos, n=10):
+def muestrear(ctx, segundos, n=10, salida=0):
     t0, out = time.time(), []
     while time.time() - t0 < segundos:
-        out.append(pixeles(ctx, 0, n))
+        out.append(pixeles(ctx, salida, n))
     return out
 
 
-def transicion(ctx, estilo, de, a):
+def limite_con_escala(ctx):
+    """Activa el límite de potencia con un máximo que fuerza escala < 1 (aprox. 0,5) en las salidas configuradas."""
+    g = gpio_actual(ctx)
+    leds = sum(o["ledCount"] for o in g["outputs"] if o.get("pin", -1) >= 0 and "digital" not in o.get("ledType", "").lower())
+    consumo = leds * g["power"]["milliAmpsPerLedBase"]
+    if consumo <= 200:
+        raise Bloqueo(f"con {leds} LEDs ({consumo} mA) el límite mínimo de 200 mA no recorta: configura más LEDs")
+    sin_potencia(ctx, True, min(50000, max(200, consumo // 2)))
+
+
+def transicion(ctx, estilo, de, a, n):
     """Prepara 'de' (efecto fijo), cambia a 'a' (gradiente de un color) y devuelve origen, destino y las muestras."""
     fijar(ctx, power=True, effectTransitionMs=1000, effectTransitionStyle=estilo, sectionCount=1, brightness=255)
-    fijar(ctx, effect="fixed", primaryColors=[de])
+    fijar(ctx, effect="fixed", primaryColors=tres(de))
     time.sleep(1.8)
-    origen = pixeles(ctx, 0, 10)
-    fijar(ctx, effect="gradient", primaryColors=[a])
-    muestras = muestrear(ctx, 1.4)
+    origen = pixeles(ctx, 0, n)
+    fijar(ctx, effect="gradient", primaryColors=tres(a))
+    muestras = muestrear(ctx, 1.4, n)
     time.sleep(1.2)
-    return origen, pixeles(ctx, 0, 10), muestras
+    return origen, pixeles(ctx, 0, n), muestras
+
+
+def hubo_intermedio(origen, destino, muestras):
+    """Sin ningún instante a medias el caso no demuestra nada: queda bloqueado, no pasa."""
+    if not any(m != origen and m != destino for m in muestras):
+        raise Bloqueo("ninguna muestra cayó a mitad de la transición: repite el caso")
 
 
 @s.caso("PF-19", "Transición fade sin doble límite de potencia", requisitos=["RF-7"], tipo="mixta")
 def pf19(ctx):
     with guarda(ctx, gpio=True):
-        sin_potencia(ctx, True, 300)
-        o, d, ms = transicion(ctx, "fade", "#FFFFFF", "#FFFFFF")
+        limite_con_escala(ctx)
+        n = min(10, gpio_actual(ctx)["outputs"][0]["ledCount"])
+        o, d, ms = transicion(ctx, "fade", "#FFFFFF", "#FFFFFF", n)
         ctx.comprobar(len(ms) >= 3, "se tomaron al menos 3 muestras durante la transición", len(ms))
         for k, m in enumerate(ms):
-            for c in range(3):
-                ctx.comprobar(m[0][c] >= min(o[0][c], d[0][c]), f"(d) muestra {k}: canal {c} no más oscuro que el color estable", (m[0], o[0], d[0]))
-        o, d, ms = transicion(ctx, "fade", "#FF0000", "#0000FF")
+            for i, p in enumerate(m):
+                for c in range(3):
+                    ctx.comprobar(p[c] >= min(o[i][c], d[i][c]), f"(d) muestra {k} píxel {i}: canal {c} no más oscuro que el color estable", (p, o[i], d[i]))
+        o, d, ms = transicion(ctx, "fade", "#FF0000", "#0000FF", n)
         for k, m in enumerate(ms):
-            for c in range(3):
-                lo, hi = sorted((o[0][c], d[0][c]))
-                ctx.comprobar(lo <= m[0][c] <= hi, f"(b) muestra {k}: canal {c} entre origen y destino", (lo, m[0][c], hi))
+            for i, p in enumerate(m):
+                for c in range(3):
+                    lo, hi = sorted((o[i][c], d[i][c]))
+                    ctx.comprobar(lo <= p[c] <= hi, f"(b) muestra {k} píxel {i}: canal {c} entre origen y destino", (lo, p[c], hi))
+        hubo_intermedio(o, d, ms)
         if ctx.config.get("hay_tira"):
             ctx.confirmar("¿Has visto la transición sin ningún parpadeo oscuro a mitad?")
 
@@ -710,20 +755,33 @@ def pf19(ctx):
 @s.caso("PF-20", "Transición wipe: cada píxel es origen o destino", requisitos=["RF-7"], tipo="mixta")
 def pf20(ctx):
     with guarda(ctx, gpio=True):
-        sin_potencia(ctx, True, 300)
-        n = min(30, gpio_actual(ctx)["outputs"][0]["ledCount"])
-        fijar(ctx, power=True, effectTransitionMs=1000, effectTransitionStyle="wipe", sectionCount=1, brightness=255)
-        fijar(ctx, effect="fixed", primaryColors=["#FF0000"])
+        limite_con_escala(ctx)
+        # El wipe recorre las salidas una tras otra: se muestrea la de más LEDs y, a igualdad, la última, que es la
+        # que tiene la ventana más ancha y más tardía (con 4x50 y 1500 ms, de 1125 a 1500 ms).
+        candidatas = [(x["ledCount"], i) for i, x in enumerate(gpio_actual(ctx)["outputs"])
+                      if x.get("pin", -1) >= 0 and x["ledCount"] >= 2 and "digital" not in x.get("ledType", "").lower()]
+        if not candidatas:
+            raise Bloqueo("un wipe necesita una salida activa con al menos 2 LEDs")
+        leds, k_salida = max(candidatas)
+        n = min(150, leds)
+        ctx.evidencia(f"wipe muestreado en la salida {k_salida} ({n} de {leds} LEDs)")
+        fijar(ctx, power=True, effectTransitionMs=1500, effectTransitionStyle="wipe", sectionCount=1, brightness=255)
+        fijar(ctx, effect="fixed", primaryColors=tres("#FF0000"))
         time.sleep(1.8)
-        o = pixeles(ctx, 0, n)
-        fijar(ctx, effect="gradient", primaryColors=["#0000FF"])
-        ms = muestrear(ctx, 1.4, n)
+        o = pixeles(ctx, k_salida, n)
+        fijar(ctx, effect="gradient", primaryColors=tres("#0000FF"))
+        ms = muestrear(ctx, 1.9, n, k_salida)
         time.sleep(1.2)
-        d = pixeles(ctx, 0, n)
+        d = pixeles(ctx, k_salida, n)
+        ctx.comprobar(o != d, "origen y destino difieren", (o[:3], d[:3]))
+        ctx.evidencia(f"muestras: {len(ms)}, a medias: {sum(m != o and m != d for m in ms)}")
         ctx.comprobar(len(ms) >= 3, "al menos 3 muestras", len(ms))
         for k, m in enumerate(ms):
             for i, p in enumerate(m):
                 ctx.comprobar(p == o[i] or p == d[i], f"(c) muestra {k} píxel {i} es el de origen o el de destino", (p, o[i], d[i]))
+        hubo_intermedio(o, d, ms)
+        if ctx.config.get("hay_tira"):
+            ctx.confirmar("¿Has visto el barrido de rojo a azul sin otros colores?")
 
 
 @s.variantes("PF-21", "effectTransitionMs en los límites", etiquetas([0, 1, 1499, 1500, -1, 1501, 2**31 - 1, 2**63 - 1, -(2**63)]), requisitos=["RF-7"])
@@ -748,7 +806,9 @@ def pf24(ctx, v):
 
 @s.variantes("PF-25", "Colores inválidos", etiquetas(["#GGGGGG", "#FFF", "red", "#FF00001", -1, [], ["#12"]]), requisitos=["RF-3"])
 def pf25(ctx, v):
-    campo_state(ctx, "primaryColors", v if isinstance(v, list) else [v], False)
+    # Con 3 elementos (salvo la lista vacía) el rechazo se debe al color inválido y no al tamaño de la lista.
+    lista = v if isinstance(v, list) else [v]
+    campo_state(ctx, "primaryColors", (lista + ["#000000"] * 2)[:3] if lista else lista, False)
 
 
 @s.variantes("PF-26", "Colores con textos hostiles", vh.textos_hostiles(), requisitos=["RF-3"])
@@ -818,7 +878,7 @@ def pf30(ctx):
 @s.caso("PF-31", "Suma saturada en el cruce de dos luces (UAT-3)", requisitos=["RF-3"], tipo="mixta")
 def pf31(ctx):
     with guarda(ctx):
-        fijar(ctx, power=True, effect="gradient_meteor", brightness=200, primaryColors=["#FF0000", "#00FF00"], effectSpeed=40)
+        fijar(ctx, power=True, effect="gradient_meteor", brightness=200, primaryColors=tres("#FF0000", "#00FF00"), effectSpeed=40)
         ctx.instruccion("Mira la tira con Gradient Meteor: dos luces (roja y verde) se cruzan.")
         ctx.confirmar("¿En el cruce el píxel es más claro que cada una de las dos luces, sin mancha oscura?")
 
@@ -826,18 +886,18 @@ def pf31(ctx):
 @s.caso("PF-32", "Blur simétrico (UAT-4)", requisitos=["RF-4"], tipo="mixta")
 def pf32(ctx):
     with guarda(ctx):
-        fijar(ctx, power=True, effect="scanning_pulse", brightness=200, primaryColors=["#FFFFFF"], effectSpeed=20)
+        fijar(ctx, power=True, effect="scanning_pulse", brightness=200, primaryColors=tres("#FFFFFF"), effectSpeed=20)
         ctx.instruccion("Mira el pulso de Scanning Pulse (lento) y su difuminado.")
         ctx.confirmar("¿La luz difuminada se reparte igual a izquierda y a derecha del píxel, sin correrse hacia un lado?")
 
 
 @s.caso("PF-33", "Con música y brillo 30 nada supera 30 (UAT-6)", requisitos=["RF-6"], tipo="mixta")
 def pf33(ctx):
-    with guarda(ctx):
+    with guarda(ctx, gpio=True):
         sin_potencia(ctx, False)
         ctx.instruccion("Pon música fuerte cerca del micrófono y asegúrate de que el micrófono está activo en la configuración.")
         for e in ["stellar_twinkle", "audio_spectrum"]:
-            fijar(ctx, power=True, effect=e, brightness=30, reactiveToAudio=True, primaryColors=["#FFFFFF"])
+            fijar(ctx, power=True, effect=e, brightness=30, reactiveToAudio=True, primaryColors=tres("#FFFFFF"))
             mx = 0
             for m in muestrear(ctx, 6, 30):
                 mx = max([mx] + [max(p[:3]) for p in m])
@@ -853,7 +913,9 @@ def pf34(ctx):
         intento_gpio(ctx, outs, True)
         sin_potencia(ctx, False)
         ctx.instruccion("Pon música fuerte cerca del micrófono (micrófono activo).")
-        fijar(ctx, power=True, effect="audio_spectrum", brightness=200, reactiveToAudio=True)
+        # Colores explícitos: con un primario negro guardado la cuarta salida saldría apagada sin ser un fallo.
+        fijar(ctx, power=True, effect="audio_spectrum", brightness=200, primaryColors=tres("#FFFFFF"),
+              effectTransitionMs=0)
         vistos = [0, 0, 0, 0]
         t0 = time.time()
         while time.time() - t0 < 8:
@@ -944,22 +1006,50 @@ def escenas():
 def pf41(ctx):
     esc = escenas()
     ctx.comprobar(len(esc) >= 5, "test-scenes.json tiene las cinco escenas", list(esc))
-    with guarda(ctx):
-        for nombre, e in esc.items():
-            fijar(ctx, **e["payload"])
-            api(ctx, "POST", "/metrics/reset")
-            time.sleep(10)
-            metricas(ctx)
-            time.sleep(30)
-            m = vivo(ctx)
-            ctx.evidencia(f"{nombre}: {json.dumps(m)}")
-            ctx.comprobar(m["fps"] >= 40, f"{nombre}: fps ≥ 40", m["fps"])
-            ctx.comprobar(m["frameTimeAvgUs"] <= 8000, f"{nombre}: media ≤ 8000 µs", m["frameTimeAvgUs"])
-            ctx.comprobar(m["frameTimeMaxUs"] <= 15000, f"{nombre}: máximo ≤ 15000 µs", m["frameTimeMaxUs"])
-            ctx.comprobar(m["heapFreeBytes"] >= 30000, f"{nombre}: heap libre ≥ 30000 B", m["heapFreeBytes"])
-            ctx.comprobar(m["renderStackWords"] >= 128, f"{nombre}: pila ≥ 128 palabras", m["renderStackWords"])
-            if "heapLargestBlockBytes" in m:
-                ctx.comprobar(m["heapLargestBlockBytes"] <= m["heapFreeBytes"], f"{nombre}: mayor bloque ≤ libre")
+    claves = ["fps", "frameTimeAvgUs", "frameTimeMaxUs", "heapFreeBytes", "heapMinFreeBytes",
+              "heapLargestBlockBytes", "renderStackWords", "uptimeMs"]
+    lecturas, incumplidos = [], []
+
+    def anotar(nombre, momento, m):
+        linea = f"{nombre} {momento}: " + " ".join(f"{k}={m.get(k)}" for k in claves)
+        lecturas.append(linea)
+        ctx.paso(linea)
+
+    def valorar(condicion, descripcion, obtenido=None):
+        if condicion:
+            ctx.comprobar(True, descripcion)
+        else:
+            incumplidos.append(f"{descripcion} (obtenido {obtenido})")
+
+    try:
+        with guarda(ctx):
+            for nombre, e in esc.items():
+                fijar(ctx, **e["payload"])
+                api(ctx, "POST", "/metrics/reset")
+                ctx.paso(f"{nombre}: midiendo 40 s")
+                time.sleep(10)
+                anotar(nombre, "t10", metricas(ctx))
+                time.sleep(30)
+                m = metricas(ctx)
+                anotar(nombre, "t40", m)
+                u, previo = m.get("uptimeMs", 0), ESTADO["uptime"]
+                ESTADO["uptime"] = u
+                valorar(u >= previo, f"{nombre}: la placa sigue viva y no se ha reiniciado (R1)", (u, previo))
+                for clave, cumple, texto in (
+                        ("fps", lambda v: v >= 40, "fps ≥ 40"),
+                        ("frameTimeAvgUs", lambda v: v <= 8000, "media ≤ 8000 µs"),
+                        ("frameTimeMaxUs", lambda v: v <= 15000, "máximo ≤ 15000 µs"),
+                        ("heapFreeBytes", lambda v: v >= 30000, "heap libre ≥ 30000 B"),
+                        ("renderStackWords", lambda v: v >= 128, "pila ≥ 128 palabras")):
+                    v = m.get(clave)
+                    valorar(v is not None and cumple(v), f"{nombre}: {texto}", v)
+                if "heapLargestBlockBytes" in m:
+                    mayor, libre = m["heapLargestBlockBytes"], m.get("heapFreeBytes", 0)
+                    valorar(mayor <= libre, f"{nombre}: mayor bloque ≤ libre", (mayor, libre))
+    finally:
+        # Una sola evidencia: el informe .md solo muestra las tres últimas. También si el caso se interrumpe.
+        ctx.evidencia("\n".join(lecturas))
+    ctx.comprobar(not incumplidos, "las cinco escenas dentro de los límites: " + "; ".join(incumplidos))
 
 
 @s.caso("PF-42", "Lava Flow 10 minutos sin fuga de heap", requisitos=["RNF-5"])
@@ -967,10 +1057,17 @@ def pf42(ctx):
     with guarda(ctx):
         fijar(ctx, power=True, effect="lava_flow")
         api(ctx, "POST", "/metrics/reset")
+        ctx.paso("AVISO: este caso espera 10 minutos sin más mensajes salvo la lectura a los 60 s; no lo interrumpas")
         time.sleep(60)
         h60 = metricas(ctx)["heapMinFreeBytes"]
+        ctx.paso(f"h60: heapMinFreeBytes={h60}; quedan 9 minutos")
+        ctx.evidencia(f"h60 (60 s): heapMinFreeBytes={h60}")
         time.sleep(540)
         m = vivo(ctx)
+        final = m["heapMinFreeBytes"]
+        resumen = f"final (600 s): heapMinFreeBytes={final}; h60={h60}; bajada={h60 - final} B"
+        ctx.paso(resumen)
+        ctx.evidencia(resumen)
         ctx.comprobar(h60 - m["heapMinFreeBytes"] <= 2048, "heapMinFreeBytes baja ≤ 2048 B", (h60, m["heapMinFreeBytes"]))
 
 
@@ -1985,7 +2082,7 @@ def degradado(ctx, n):
     base, _ = base_un(ctx)
     intento_gpio(ctx, [salida(base, 16, n)], True)
     sin_potencia(ctx, False)
-    fijar(ctx, power=True, effect="gradient", sectionCount=1, brightness=255, primaryColors=["#FF0000", "#0000FF"], effectTransitionMs=0)
+    fijar(ctx, power=True, effect="gradient", sectionCount=1, brightness=255, primaryColors=["#FF0000", "#0000FF", "#00FF00"], effectTransitionMs=0)
     time.sleep(1)
     img = pixeles(ctx, 0, n)
     if len(set(img)) < max(2, n // 2):

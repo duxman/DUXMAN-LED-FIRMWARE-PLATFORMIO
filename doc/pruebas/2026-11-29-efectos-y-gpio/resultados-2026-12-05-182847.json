@@ -1,0 +1,2085 @@
+{
+  "meta": {
+    "suite": "Efectos, driver LED y validación GPIO",
+    "plan": "doc/pruebas/2026-11-29-efectos-y-gpio/plan.md",
+    "fecha": "2026-12-05T18:28:47",
+    "entorno": "esp32dev",
+    "version": "e2362bb",
+    "ejecutado_por": "duxma",
+    "interactivo": true,
+    "veredicto": "no apto",
+    "hasta_fase": "",
+    "nivel": "entrega",
+    "avisos": []
+  },
+  "resultados": [
+    {
+      "id": "PF-01",
+      "caso": "Compilan esp32dev y los entornos de RNF-6 activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-02",
+      "caso": "Un entorno inexistente y un enlace roto sintético se rechazan con claridad",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-03",
+      "caso": "pio test -e native ejecuta pruebas y todas pasan",
+      "requisitos": [
+        "RF-30"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-04",
+      "caso": "Enlaces de docs/ resueltos y sin referencias a los tres documentos borrados",
+      "requisitos": [
+        "F0-DOC"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-05",
+      "caso": "Baseline de las cinco escenas presente",
+      "requisitos": [
+        "RNF-1",
+        "RNF-4"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-116",
+      "caso": "Matriz de la CI: solo los entornos de placa activos",
+      "requisitos": [
+        "RNF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F0",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-06",
+      "caso": "showCount por salida y reset a cero",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-07",
+      "caso": "Un show() por ciclo y salida",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-08",
+      "caso": "Durante una transición, un show() por ciclo",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-09",
+      "caso": "Volcado de un Fijo naranja en orden lógico",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-10",
+      "caso": "debug/pixels con parámetros inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-11",
+      "caso": "debug/pixels en los límites de count",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-12",
+      "caso": "Tramas hostiles por Serie",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-13",
+      "caso": "Los 22 efectos dan un volcado no vacío",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-14",
+      "caso": "Efecto inexistente",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-15",
+      "caso": "Ganancia reactiva nunca por encima del brillo elegido",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-16",
+      "caso": "Brillo en los límites",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-17",
+      "caso": "Brillo con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-18",
+      "caso": "Brillo con números hostiles",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-19",
+      "caso": "Transición fade sin doble límite de potencia",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-20",
+      "caso": "Transición wipe: cada píxel es origen o destino",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-21",
+      "caso": "effectTransitionMs en los límites",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-22",
+      "caso": "effectTransitionMs con tipos inválidos",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-23",
+      "caso": "effectTransitionMs con números hostiles",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-24",
+      "caso": "effectTransitionStyle inválido",
+      "requisitos": [
+        "RF-7"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-25",
+      "caso": "Colores inválidos",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-26",
+      "caso": "Colores con textos hostiles",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-27",
+      "caso": "Cuerpos JSON inválidos",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-28",
+      "caso": "JSON hostiles contra PATCH /state",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-29",
+      "caso": "Cuerpos grandes",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-30",
+      "caso": "Ráfaga de cambios de efecto con transición",
+      "requisitos": [
+        "RF-8"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-31",
+      "caso": "Suma saturada en el cruce de dos luces (UAT-3)",
+      "requisitos": [
+        "RF-3"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-32",
+      "caso": "Blur simétrico (UAT-4)",
+      "requisitos": [
+        "RF-4"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-33",
+      "caso": "Con música y brillo 30 nada supera 30 (UAT-6)",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-34",
+      "caso": "La cuarta salida de Audio Spectrum se dibuja (UAT-9)",
+      "requisitos": [
+        "RF-9"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-35",
+      "caso": "reactiveToAudio con tipos inválidos",
+      "requisitos": [
+        "RF-6"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-36",
+      "caso": "[Informativo] 30 s de DDP con reconfiguración de ledCount por segundo (UAT-1, limitación conocida)",
+      "requisitos": [
+        "RF-1"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-37",
+      "caso": "fftSize válidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-38",
+      "caso": "fftSize inválidos",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-39",
+      "caso": "fftSize en el borde del conjunto",
+      "requisitos": [
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-40",
+      "caso": "Regresión de contrato: tools/test-api.py",
+      "requisitos": [
+        "RF-28"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-41",
+      "caso": "Cinco escenas del baseline dentro de los límites",
+      "requisitos": [
+        "RNF-1",
+        "RNF-3",
+        "RNF-4"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "falla",
+      "motivo": "smooth: media ≤ 8000 µs — obtenido: 13105",
+      "pasos": [
+        "✔ test-scenes.json tiene las cinco escenas",
+        "GET http://192.168.0.171/api/v1/state",
+        "✔ GET /state responde 200",
+        "PATCH http://192.168.0.171/api/v1/state",
+        "✔ PATCH /state ['power', 'brightness', 'effect', 'sectionCount', 'effectSpeed', 'effectLevel', 'primaryColors', 'backgroundColor'] aceptado",
+        "POST http://192.168.0.171/api/v1/metrics/reset",
+        "GET http://192.168.0.171/api/v1/metrics",
+        "✔ GET /metrics responde 200",
+        "GET http://192.168.0.171/api/v1/metrics",
+        "✔ GET /metrics responde 200",
+        "✔ la placa sigue viva y no se ha reiniciado (R1)",
+        "✔ smooth: fps ≥ 40",
+        "PATCH http://192.168.0.171/api/v1/state",
+        "PATCH http://192.168.0.171/api/v1/state"
+      ],
+      "evidencias": [
+        "GET http://192.168.0.171/api/v1/state → 200\n{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":1,\"palette\":\"sunset_drive\",\"paletteLabel\":\"Sunset Drive\",\"paletteStyle\":\"warm\",\"reactiveToAudio\":false,\"audioLevel\":0,\"beatDetected\":false,\"audioPeakHold\":0,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpadea el degradado por seccio",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":120,\"effectId\":11,\"effect\":\"lava_flow\",\"effectLabel\":\"Lava flow\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":24,\"effectLevel\":3,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":-1,\"palette\":\"manual\",\"paletteLabel\":\"Manual\",\"paletteStyle\":\"custom\",\"reactiveToAudio\":false,\"audioLevel\":0,\"beatDetected\":false,\"audioPeakHold\":0,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpadea el d",
+        "POST http://192.168.0.171/api/v1/metrics/reset → 200\n{\"ok\":true,\"reset\":true}",
+        "GET http://192.168.0.171/api/v1/metrics → 200\n{\"fps\":62,\"frameTimeAvgUs\":13120,\"frameTimeMinUs\":12951,\"frameTimeMaxUs\":19335,\"frameCount\":638,\"heapFreeBytes\":146368,\"heapMinFreeBytes\":144044,\"renderStackWords\":2932,\"uptimeMs\":70690,\"showCount\":[637]}",
+        "GET http://192.168.0.171/api/v1/metrics → 200\n{\"fps\":62,\"frameTimeAvgUs\":13105,\"frameTimeMinUs\":12943,\"frameTimeMaxUs\":19335,\"frameCount\":2520,\"heapFreeBytes\":146412,\"heapMinFreeBytes\":143972,\"renderStackWords\":2932,\"uptimeMs\":100802,\"showCount\":[2519]}",
+        "smooth: {\"fps\": 62, \"frameTimeAvgUs\": 13105, \"frameTimeMinUs\": 12943, \"frameTimeMaxUs\": 19335, \"frameCount\": 2520, \"heapFreeBytes\": 146412, \"heapMinFreeBytes\": 143972, \"renderStackWords\": 2932, \"uptimeMs\": 100802, \"showCount\": [2519]}",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":-1,\"palette\":\"manual\",\"paletteLabel\":\"Manual\",\"paletteStyle\":\"custom\",\"reactiveToAudio\":false,\"audioLevel\":0,\"beatDetected\":false,\"audioPeakHold\":0,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpadea el degra",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":1,\"palette\":\"sunset_drive\",\"paletteLabel\":\"Sunset Drive\",\"paletteStyle\":\"warm\",\"reactiveToAudio\":false,\"audioLevel\":18,\"beatDetected\":true,\"audioPeakHold\":18,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpade"
+      ],
+      "observaciones": [],
+      "duracion_s": 40.99,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-42",
+      "caso": "Lava Flow 10 minutos sin fuga de heap",
+      "requisitos": [
+        "RNF-5"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "falla",
+      "motivo": "heapMinFreeBytes baja ≤ 2048 B — obtenido: (134184, 108140)",
+      "pasos": [
+        "GET http://192.168.0.171/api/v1/state",
+        "✔ GET /state responde 200",
+        "PATCH http://192.168.0.171/api/v1/state",
+        "✔ PATCH /state ['power', 'effect'] aceptado",
+        "POST http://192.168.0.171/api/v1/metrics/reset",
+        "GET http://192.168.0.171/api/v1/metrics",
+        "✔ GET /metrics responde 200",
+        "GET http://192.168.0.171/api/v1/metrics",
+        "✔ GET /metrics responde 200",
+        "✔ la placa sigue viva y no se ha reiniciado (R1)",
+        "PATCH http://192.168.0.171/api/v1/state",
+        "PATCH http://192.168.0.171/api/v1/state"
+      ],
+      "evidencias": [
+        "GET http://192.168.0.171/api/v1/state → 200\n{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":1,\"palette\":\"sunset_drive\",\"paletteLabel\":\"Sunset Drive\",\"paletteStyle\":\"warm\",\"reactiveToAudio\":false,\"audioLevel\":25,\"beatDetected\":true,\"audioPeakHold\":25,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpadea el degradado por secci",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":150,\"effectId\":11,\"effect\":\"lava_flow\",\"effectLabel\":\"Lava flow\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":1,\"palette\":\"sunset_drive\",\"paletteLabel\":\"Sunset Drive\",\"paletteStyle\":\"warm\",\"reactiveToAudio\":false,\"audioLevel\":18,\"beatDetected\":false,\"audioPeakHold\":19,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Pa",
+        "POST http://192.168.0.171/api/v1/metrics/reset → 200\n{\"ok\":true,\"reset\":true}",
+        "GET http://192.168.0.171/api/v1/metrics → 200\n{\"fps\":62,\"frameTimeAvgUs\":13168,\"frameTimeMinUs\":12998,\"frameTimeMaxUs\":16611,\"frameCount\":3763,\"heapFreeBytes\":146400,\"heapMinFreeBytes\":134184,\"renderStackWords\":2932,\"uptimeMs\":161730,\"showCount\":[3762]}",
+        "GET http://192.168.0.171/api/v1/metrics → 200\n{\"fps\":62,\"frameTimeAvgUs\":13333,\"frameTimeMinUs\":12998,\"frameTimeMaxUs\":47262,\"frameCount\":37522,\"heapFreeBytes\":149324,\"heapMinFreeBytes\":108140,\"renderStackWords\":2932,\"uptimeMs\":701875,\"showCount\":[37521]}",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":-1,\"palette\":\"manual\",\"paletteLabel\":\"Manual\",\"paletteStyle\":\"custom\",\"reactiveToAudio\":false,\"audioLevel\":34,\"beatDetected\":false,\"audioPeakHold\":47,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpadea el deg",
+        "PATCH http://192.168.0.171/api/v1/state → 200\n{\"updated\":true,\"state\":{\"power\":true,\"brightness\":150,\"effectId\":0,\"effect\":\"fixed\",\"effectLabel\":\"Color fijo\",\"effectUsesAudio\":false,\"sectionCount\":3,\"effectSpeed\":55,\"effectLevel\":6,\"effectTransitionMs\":0,\"effectTransitionStyle\":\"fade\",\"paletteId\":1,\"palette\":\"sunset_drive\",\"paletteLabel\":\"Sunset Drive\",\"paletteStyle\":\"warm\",\"reactiveToAudio\":false,\"audioLevel\":24,\"beatDetected\":false,\"audioPeakHold\":44,\"availableEffects\":[{\"id\":0,\"key\":\"fixed\",\"label\":\"Color fijo\",\"description\":\"Alterna los 3 colores por secciones fijas.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":1,\"key\":\"gradient\",\"label\":\"Degradado fijo\",\"description\":\"Genera un degradado estatico con los 3 colores dentro de cada seccion.\",\"usesSpeed\":false,\"usesAudio\":false},{\"id\":3,\"key\":\"blink_fixed\",\"label\":\"Parpadeo fijo\",\"description\":\"Parpadea el patron fijo por secciones usando la velocidad configurada.\",\"usesSpeed\":true,\"usesAudio\":false},{\"id\":4,\"key\":\"blink_gradient\",\"label\":\"Parpadeo degradado\",\"description\":\"Parpad"
+      ],
+      "observaciones": [],
+      "duracion_s": 601.11,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-43",
+      "caso": "Pin válido y desactivación con -1",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-44",
+      "caso": "Pines de flash, inexistentes y de solo entrada",
+      "requisitos": [
+        "RF-15",
+        "RF-16",
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-45",
+      "caso": "Pin en los límites",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-46",
+      "caso": "Pin con valores hostiles",
+      "requisitos": [
+        "RF-15"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-47",
+      "caso": "Pines de arranque aceptados con aviso",
+      "requisitos": [
+        "RF-17"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-48",
+      "caso": "Más de cuatro salidas",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-49",
+      "caso": "Número de salidas en los límites",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-50",
+      "caso": "outputs con forma hostil",
+      "requisitos": [
+        "RF-19"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-51",
+      "caso": "Choque entre salida LED y pines del micrófono",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-52",
+      "caso": "Intercambio válido de pines por perfil (5 ↔ 4)",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-53",
+      "caso": "Pines del micrófono en los límites (micrófono activo)",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-54",
+      "caso": "Pines del micrófono con valores hostiles",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-55",
+      "caso": "Pines del micrófono solo se validan con él activo",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-56",
+      "caso": "PATCH del micrófono de fábrica conserva Gledopto y sobrevive al reinicio",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-57",
+      "caso": "Choque del sensor de temperatura con una salida LED",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-58",
+      "caso": "temperatureSensorPin en los límites",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-59",
+      "caso": "temperatureSensorPin con valores hostiles",
+      "requisitos": [
+        "RF-18"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-60",
+      "caso": "Booleanos de activación con tipos inválidos",
+      "requisitos": [
+        "RF-27"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-61",
+      "caso": "Secuencia de presupuesto de LEDs (UAT-20)",
+      "requisitos": [
+        "RF-20",
+        "RNF-3"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-62",
+      "caso": "ledCount en los límites",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-63",
+      "caso": "ledCount con valores hostiles",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-64",
+      "caso": "Configuración que supera el presupuesto",
+      "requisitos": [
+        "RF-20",
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-65",
+      "caso": "Formato de errores, avisos y OpenAPI",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-66",
+      "caso": "heapLargestBlockBytes",
+      "requisitos": [
+        "RF-34"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-67",
+      "caso": "configRejectedCount",
+      "requisitos": [
+        "RF-33"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-68",
+      "caso": "Perfiles que no validan",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-69",
+      "caso": "Perfiles hostiles",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-70",
+      "caso": "Importación con configuración inválida",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-71",
+      "caso": "Importación con JSON hostil",
+      "requisitos": [
+        "RF-21"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-72",
+      "caso": "Arranque con una de tres salidas inválida",
+      "requisitos": [
+        "RF-31",
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-73",
+      "caso": "Arranque con gpio que solo supera el presupuesto",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-74",
+      "caso": "Arranque con cinco salidas",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-75",
+      "caso": "Arranque con dos salidas en el mismo pin",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-76",
+      "caso": "Arranque con el perfil de arranque inválido",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-77",
+      "caso": "Arranque limpio: bootWarnings vacío",
+      "requisitos": [
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-78",
+      "caso": "Más de ocho avisos de arranque: solo los 8 primeros",
+      "requisitos": [
+        "RF-32"
+      ],
+      "tipo": "mixta",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-79",
+      "caso": "Arranque con config.json hostil",
+      "requisitos": [
+        "RF-31"
+      ],
+      "tipo": "mixta",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-80",
+      "caso": "Fuzzing de PATCH /config/gpio",
+      "requisitos": [
+        "RF-15",
+        "RF-19",
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-81",
+      "caso": "50 ciclos de reconfiguración en 60 min (RNF-8)",
+      "requisitos": [
+        "RF-20"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-82",
+      "caso": "Bandera de escena determinista (DUX_DEBUG)",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-83",
+      "caso": "debug/scene con valores inválidos",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-84",
+      "caso": "En la compilación normal la orden no existe",
+      "requisitos": [
+        "RF-35"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-85",
+      "caso": "Golden de los 13 efectos (brillo 30, 120 y 255)",
+      "requisitos": [
+        "RF-36",
+        "RF-12"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-86",
+      "caso": "El golden detecta un byte cambiado",
+      "requisitos": [
+        "RF-36"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-87",
+      "caso": "Salida al bus = fórmula de RN-3, byte a byte",
+      "requisitos": [
+        "RF-5",
+        "RF-10"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-88",
+      "caso": "Barrido de brillo: no decreciente y extremos exactos",
+      "requisitos": [
+        "RF-10"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-89",
+      "caso": "Estelas: sin píxeles fijos y con cola degradada (UAT-2)",
+      "requisitos": [
+        "RF-2"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-90",
+      "caso": "Fijo 10 s: solo el refresco de 1000 ms",
+      "requisitos": [
+        "RF-13"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-91",
+      "caso": "60 cambios mínimos se reflejan en ≤ 1000 ms",
+      "requisitos": [
+        "RF-13"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-92",
+      "caso": "Streaming: brillo una sola vez y sin gamma (UAT-29)",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-93",
+      "caso": "Streaming con 1, ledCount y 1500 píxeles",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-94",
+      "caso": "Paquetes DDP inválidos",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-95",
+      "caso": "Fuzzing de paquetes UDP",
+      "requisitos": [
+        "RF-29"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-96",
+      "caso": "[Informativo] Frame DDP de otro tamaño (P-2)",
+      "requisitos": [
+        "RF-1"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-97",
+      "caso": "La documentación no promete FFT (UAT-38)",
+      "requisitos": [
+        "RF-37",
+        "RF-38"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-98",
+      "caso": "El código de efectos no lee s.brightness, no reserva canvas ni usa new/malloc",
+      "requisitos": [
+        "RF-1",
+        "RF-10",
+        "RF-14"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-99",
+      "caso": "Reconfiguraciones rápidas de ledCount con un efecto en marcha",
+      "requisitos": [
+        "RF-1",
+        "RF-14"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-100",
+      "caso": "Mediciones de la puerta de R2",
+      "requisitos": [
+        "RF-11",
+        "RNF-1",
+        "RNF-2"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-101",
+      "caso": "Gamma 2,2 aceptada a la vista (UAT-5)",
+      "requisitos": [
+        "RF-5"
+      ],
+      "tipo": "mixta",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-102",
+      "caso": "UAT de la entrega 1",
+      "requisitos": [
+        "RF-3",
+        "RF-4",
+        "RF-6",
+        "RF-7",
+        "RF-8",
+        "RF-9",
+        "RF-28"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F1",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-103",
+      "caso": "UAT de la entrega 2",
+      "requisitos": [
+        "RF-15",
+        "RF-16",
+        "RF-17",
+        "RF-18",
+        "RF-19",
+        "RF-20",
+        "RF-21",
+        "RF-27",
+        "RF-31",
+        "RF-32",
+        "RF-33",
+        "RF-34"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F2",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-104",
+      "caso": "UAT de la entrega 3",
+      "requisitos": [
+        "RF-1",
+        "RF-2",
+        "RF-5",
+        "RF-10",
+        "RF-11",
+        "RF-12",
+        "RF-13",
+        "RF-14",
+        "RF-29",
+        "RF-35",
+        "RF-36"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F3",
+      "cuando": "en entrega"
+    },
+    {
+      "id": "PF-105",
+      "caso": "G6 invertir sentido",
+      "requisitos": [
+        "RF-22"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-106",
+      "caso": "G6 desplazamiento de inicio",
+      "requisitos": [
+        "RF-23"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-107",
+      "caso": "G6 brillo propio",
+      "requisitos": [
+        "RF-24"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-108",
+      "caso": "G6 espejo con ledCount par e impar",
+      "requisitos": [
+        "RF-25"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-109",
+      "caso": "G6 las ocho combinaciones",
+      "requisitos": [
+        "RF-22",
+        "RF-23",
+        "RF-25"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-110",
+      "caso": "Opciones G6 en los límites",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "límite",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-111",
+      "caso": "Opciones G6 con tipos inválidos",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "inválida",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-112",
+      "caso": "Opciones G6 con valores hostiles",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "hostil",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-113",
+      "caso": "Perfil antiguo con neutros y persistencia de las opciones",
+      "requisitos": [
+        "RF-26"
+      ],
+      "tipo": "automática",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-114",
+      "caso": "Bajar ledCount por debajo de un offset ya fijado",
+      "requisitos": [
+        "RF-23"
+      ],
+      "tipo": "automática",
+      "clase": "robustez",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "siempre"
+    },
+    {
+      "id": "PF-115",
+      "caso": "UAT de G6",
+      "requisitos": [
+        "RF-22",
+        "RF-23",
+        "RF-24",
+        "RF-25",
+        "RF-26"
+      ],
+      "tipo": "aceptación",
+      "clase": "positiva",
+      "estado": "no ejecutado",
+      "motivo": "no seleccionado en esta ejecución",
+      "pasos": [],
+      "evidencias": [],
+      "observaciones": [],
+      "duracion_s": 0.0,
+      "fase": "F4",
+      "cuando": "en entrega"
+    }
+  ]
+}

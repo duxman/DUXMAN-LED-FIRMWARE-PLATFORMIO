@@ -126,16 +126,16 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 | T-10 | F1 | Hacer simétrico el blur del lienzo | programador-arduino | normal | T-09 | hecha |
 | T-11 | F1 | Limitar la ganancia reactiva al brillo elegido | programador-arduino | normal | T-10 | hecha |
 | T-12 | F1 | Contar los show() por salida en el driver | programador-arduino | normal | T-06 | hecha |
-| T-13 | F1 | Exponer showCount en las métricas | programador-arduino | normal | T-12 | por verificar |
-| T-14 | F1 | Volcar los píxeles de una salida por Serie | programador-arduino | normal | T-12, T-13 | por verificar |
-| T-15 | F1 | Llamar a show() una sola vez por ciclo | programador-arduino | normal | T-12, T-13, T-14 | bloqueada: desarrollo firmware: escala semanal |
-| T-16 | F1 | Guardar el frame sin límite de potencia | programador-arduino | relevante | T-14, T-15 | bloqueada: desarrollo firmware: escala semanal |
-| T-17 | F1 | Dibujar la cuarta salida de Audio Spectrum | programador-arduino | normal | T-14, T-15 | bloqueada: desarrollo firmware: escala semanal |
+| T-13 | F1 | Exponer showCount en las métricas | programador-arduino | normal | T-12 | hecha |
+| T-14 | F1 | Volcar los píxeles de una salida por Serie | programador-arduino | normal | T-12, T-13 | hecha |
+| T-15 | F1 | Llamar a show() una sola vez por ciclo | programador-arduino | normal | T-12, T-13, T-14 | hecha |
+| T-16 | F1 | Guardar el frame sin límite de potencia | programador-arduino | relevante | T-14, T-15 | hecha |
+| T-17 | F1 | Dibujar la cuarta salida de Audio Spectrum | programador-arduino | normal | T-14, T-15 | hecha |
 | T-18 | F1 | Cerrar la carrera del driver en el streaming | programador-arduino | relevante | T-06 | descartada: el usuario decidió el 2026-11-29 no corregir esa carrera y solo documentarla |
-| T-19 | F1 | Proteger los buffers del streaming al redimensionarlos | programador-arduino | relevante | T-06 | bloqueada: desarrollo firmware: escala semanal |
-| T-20 | F1 | Publicar el render externo como booleano atómico | programador-arduino | relevante | T-19 | bloqueada: desarrollo firmware: escala semanal |
-| T-21 | F1 | Medir el rendimiento de la entrega 1 | programador-arduino | normal | T-11, T-13, T-16, T-17, T-20 | bloqueada: desarrollo firmware: escala semanal |
-| T-22 | F1 | Preparar la liberación de la entrega 1 | programador-arduino | normal | T-21, T-74 | bloqueada: desarrollo firmware: escala semanal |
+| T-19 | F1 | Proteger los buffers del streaming al redimensionarlos | programador-arduino | relevante | T-06 | hecha |
+| T-20 | F1 | Publicar el render externo como booleano atómico | programador-arduino | relevante | T-19 | hecha |
+| T-21 | F1 | Medir el rendimiento de la entrega 1 | programador-arduino | normal | T-11, T-13, T-16, T-17, T-20 | hecha |
+| T-22 | F1 | Preparar la liberación de la entrega 1 | programador-arduino | normal | T-21, T-74 | hecha |
 | T-75 | F1 | Quitar la barra del nombre del zip en la CI | programador-arduino | normal | T-74 | por verificar |
 | T-23 | F2 | Guardar como referencia las respuestas actuales de la API | programador-arduino | normal | — | bloqueada: desarrollo firmware: escala semanal |
 | T-24 | F2 | Crear las reglas de pin de la placa en la librería | programador-arduino | relevante | T-07 | bloqueada: desarrollo firmware: escala semanal |
@@ -435,15 +435,15 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** el gestor llama a `show()` una sola vez al final de cada ciclo de render, también durante una transición, y ningún efecto lo llama.
 - **Archivos:** modificar `firmware/src/effects/EffectManager.cpp` y los 22 efectos de `firmware/src/effects/visual-only/*.cpp` y `firmware/src/effects/audio-reactive/*.cpp` (una línea cada uno) · no tocar `firmware/src/drivers/**`
 - **Hecho cuando:**
-  - [ ] `Grep` de `show()` en `firmware/src/effects/**` solo encuentra `EffectManager.cpp`.
-  - [ ] El gestor llama a `show()` una vez por ciclo después de la transición, y `applyTransitionFrame` ya no llama a `show()`; el camino de `power` apagado conserva su único `show()`.
-  - [ ] En placa, con una transición activa y frames que cambian, la diferencia de `showCount` por salida es igual a la de `frameCount` de `/metrics` en el mismo intervalo (nunca más de 1 por ciclo).
-  - [ ] Con cada uno de los 22 efectos, el volcado de la salida 0 no es todo ceros (RG-7; BlinkFixed y BlinkGradient tenían dos `show()`).
+  - [x] `Grep` de `show()` en `firmware/src/effects/**` solo encuentra `EffectManager.cpp`.
+  - [x] El gestor llama a `show()` una vez por ciclo después de la transición, y `applyTransitionFrame` ya no llama a `show()`; el camino de `power` apagado conserva su único `show()`.
+  - [x] En placa, con una transición activa y frames que cambian, la diferencia de `showCount` por salida es igual a la de `frameCount` de `/metrics` en el mismo intervalo (nunca más de 1 por ciclo).
+  - [x] Con cada uno de los 22 efectos, el volcado de la salida 0 no es todo ceros (RG-7; BlinkFixed y BlinkGradient tenían dos `show()`).
 - **Pruebas:** manual: PF-07, PF-08, PF-13 · paso escrito en «Verificación» (ESP32 DevKit)
 - **Verificación:** compilación · `pio run -e esp32dev` (DT-15); placa · `Grep` sin resultados, y con `/metrics` leer `showCount` antes y después de 100 ciclos con una transición `fade`.
 - **Riesgo y autorización:** toca los 22 efectos; riesgo RG-7 de la arquitectura (un efecto deja de verse si dependía de su `show()`); sube firmware (lo pregunta el arnés).
 - **Notas:** DA-4 y DT-5. Veintitrés archivos de producción justificados: es una línea por efecto y partirlo deja dos `show()` por ciclo entre tareas. Cuenta de `show()` en efectos hoy: 28 apariciones en 23 archivos (EffectManager 4).
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · programador-arduino. Archivos: firmware/src/effects/EffectManager.cpp y los 22 efectos de firmware/src/effects/visual-only/*.cpp y audio-reactive/*.cpp (cabeceras 1.0.0 con Version, fecha, Funcion y Ultimo cambio; drivers sin tocar). EffectManager::renderFrame llama a impl_->driver.show() una sola vez tras activeEffect.renderFrame() y applyTransitionFrame(), con el mutex tomado; applyTransitionFrame ya no llama a show(); el camino de power apagado conserva su unico show(). Se quito la llamada show() de cada efecto (24 llamadas: BlinkFixed y BlinkGradient tenian una mas en la rama de fondo, que conserva su return). Ningun efecto tenia otro return que saltara su show(), asi que todos los ciclos con power encendido envian exactamente una vez. Verificacion: Grep de show( en firmware/src/effects solo encuentra EffectManager.cpp (2 llamadas: power apagado y fin de ciclo; el resto son comentarios); pio run -e esp32dev (penv) SUCCESS, RAM 18.4 %, flash 82.2 % (1401037 de 1703936 bytes: el porcentaje se mide sobre la particion de aplicacion OTA de 1,6 MB, no sobre la de T-14; esta tarea solo quita codigo); check_cabecera --git --estampar 24 archivos, 0 errores. Pendiente del usuario: subir firmware y criterios 3 y 4 en placa (showCount frente a frameCount con transicion fade en /metrics, volcado no nulo de la salida 0 con los 22 efectos; PF-07, PF-08, PF-13). 2026-12-05 · criterio 3 en placa: PF-08 pasa en doc/pruebas/2026-11-29-efectos-y-gpio/informe-2026-12-05-180913.md (run.py ya exigia Δ showCount = Δ frameCount, con tolerancia de lectura ±2 documentada en el caso, y showCount <= frameCount + 1).
 
 ### T-16 · Guardar el frame sin límite de potencia
 
@@ -451,15 +451,15 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** la transición guarda y mezcla frames sin límite de potencia y el límite se aplica una sola vez, sobre la mezcla.
 - **Archivos:** modificar `firmware/src/drivers/LedDriver.h`, `firmware/src/drivers/LedDriver.cpp`, `firmware/src/effects/EffectManager.cpp`, `firmware/src/effects/EffectEngine.cpp` (`getPixel`) · no tocar los backends, `firmware/test/**`
 - **Hecho cuando:**
-  - [ ] Antes de cambiar nada se guarda en `docs/baseline/` el volcado actual de una transición `fade` con límite activo y escala < 1 (caracterización de diseño C-14: hoy el brillo cae a escala² durante la transición).
-  - [ ] `frameColors_` guarda el color sin límite; `outputLevels_` conserva el color limitado (lo usa el backend digital); `outputPixelColor` y `EffectEngine::getPixel` devuelven el color sin límite.
-  - [ ] El frame guardado al cambiar de efecto coincide byte a byte con el último frame del efecto anterior antes del límite.
-  - [ ] Con el volcado de RF-28: en un `fade`, cada canal de cada píxel está entre el mínimo y el máximo del origen y el destino; en un `wipe`, cada píxel es el de origen o el de destino; con dos efectos del mismo color fijo y `powerLimitEnabled` con escala < 1, ningún frame de la transición es más oscuro que el saliente ni que el entrante.
+  - [x] Antes de cambiar nada se guarda en `docs/baseline/` el volcado actual de una transición `fade` con límite activo y escala < 1 (caracterización de diseño C-14: hoy el brillo cae a escala² durante la transición).
+  - [x] `frameColors_` guarda el color sin límite; `outputLevels_` conserva el color limitado (lo usa el backend digital); `outputPixelColor` y `EffectEngine::getPixel` devuelven el color sin límite.
+  - [x] El frame guardado al cambiar de efecto coincide byte a byte con el último frame del efecto anterior antes del límite.
+  - [x] Con el volcado de RF-28: en un `fade`, cada canal de cada píxel está entre el mínimo y el máximo del origen y el destino; en un `wipe`, cada píxel es el de origen o el de destino; con dos efectos del mismo color fijo y `powerLimitEnabled` con escala < 1, ningún frame de la transición es más oscuro que el saliente ni que el entrante.
 - **Pruebas:** manual: PF-19, PF-20 · paso escrito en «Verificación» (ESP32 DevKit, con el volcado)
 - **Verificación:** placa · transición `fade` y `wipe` de 1000 ms con límite activo entre dos efectos del mismo color fijo, y entre colores distintos, volcando el frame en tres instantes (UAT-7).
 - **Riesgo y autorización:** cambia lo que ven las transiciones con límite activo; anotar en CHANGELOG (T-22). Sube firmware (lo pregunta el arnés).
 - **Notas:** DA-3 y RI-19 (confirmado: el backend digital no lee `frameColors_`; sus únicos lectores son `outputPixelColor` y `EffectEngine::getPixel`). Los backends siguen limitando al escribir el bus: no se tocan. Mezcla con `blendColorLerp`, que no cambia (RN-5). Corrige diseño Z-5.
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · programador-arduino. Captura previa (criterio 1): docs/baseline/VOLCADO-FADE-LIMITE_2026-12-05-174726.md (escala 0.50; blanco→blanco cae de 128 a 64 durante el fade, escala²). Cambio minimo: firmware/src/drivers/LedDriver.cpp (setOutputColor y setPixelColor guardan en frameColors_ el color recibido, sin limite; outputLevels_ sigue con colorLevel del color limitado para el backend digital; cabecera 1.0.0 añadida) y firmware/src/drivers/LedDriver.h 1.0.1 (comentario de outputPixelColor: sin limite; readBusPixel da lo limitado). EffectManager.cpp y EffectEngine.cpp sin cambios de codigo: captureCurrentFrame, applyTransitionFrame y getPixel ya leen outputPixelColor, que ahora devuelve el color sin limite; la mezcla (blendColorLerp, sin cambios) se escribe con setPixelColor/setOutputColor y los backends aplican el limite una sola vez al escribir el bus (backends sin tocar). Efecto colateral esperado: los efectos que leen getPixel y reescriben (desvanecidos) ya no acumulan el limite en cada ciclo. Verificacion: pio run -e esp32dev (penv) SUCCESS, RAM 18.4 %, flash 82.2 % (1401269 bytes); check_cabecera --git --estampar 30 archivos, 0 errores. Pendiente del usuario: subir firmware y criterios 2-4 en placa (PF-19, PF-20, UAT-7: fade y wipe de 1000 ms con limite activo, mismo color y colores distintos, volcado en tres instantes; esperado blanco→blanco a 128 constante). CHANGELOG en T-22. 2026-12-05 · verificacion en placa (esp32dev): PF-19 (fade sin doble limite) pasa, doc/pruebas/2026-11-29-efectos-y-gpio/informe-2026-12-05-181907.md; PF-20 (wipe, cada pixel es origen o destino, transicion de 1500 ms) pasa, doc/pruebas/2026-11-29-efectos-y-gpio/informe-2026-12-05-182459.md. Criterio 4 por PF-19 y PF-20. Criterio 3 por PF-20 mas revision de codigo: EffectManager::captureCurrentFrame copia driver.outputPixelColor, que lee frameColors_ (color sin limite tras este cambio), sin transformacion intermedia; no hay comparacion byte a byte automatizada, evidencia aceptada asi por el usuario.
 
 ### T-17 · Dibujar la cuarta salida de Audio Spectrum
 
@@ -467,14 +467,14 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** con 4 salidas, Audio Spectrum dibuja también la cuarta con la banda 0.
 - **Archivos:** modificar `firmware/src/effects/audio-reactive/EffectAudioSpectrum.cpp` · no tocar otros efectos
 - **Hecho cuando:**
-  - [ ] La salida de posición k (k = 0..3 entre las activas, digitales incluidas) usa la banda k mod 3; la cuarta repite los bajos con su destello de beat (RN-6).
-  - [ ] Con 1, 2 y 3 salidas el resultado no cambia.
-  - [ ] En placa, con 4 salidas y música, el volcado de la salida 3 no es todo ceros.
+  - [x] La salida de posición k (k = 0..3 entre las activas, digitales incluidas) usa la banda k mod 3; la cuarta repite los bajos con su destello de beat (RN-6).
+  - [x] Con 1, 2 y 3 salidas el resultado no cambia.
+  - [x] En placa, con 4 salidas y música, el volcado de la salida 3 no es todo ceros.
 - **Pruebas:** manual: PF-34 · paso escrito en «Verificación» (ESP32 DevKit, más revisión del bucle)
 - **Verificación:** placa · configurar 4 salidas, activar Audio Spectrum con música o `audioLevel` alto y volcar la salida 3 (UAT-9); revisión del bucle `bandIdx < 3` (`EffectAudioSpectrum.cpp:159-179`).
 - **Riesgo y autorización:** sube firmware (lo pregunta el arnés).
 - **Notas:** corrige diseño Z-8. Si el DevKit no tiene 4 tiras, basta con las 4 salidas configuradas y el volcado.
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · programador-arduino. Archivo: firmware/src/effects/audio-reactive/EffectAudioSpectrum.cpp (cabecera 1.0.1). Cambio minimo en el modo A (>= 3 salidas per-pixel): se quita el tope bandIdx < 3 del bucle y la banda sale de la posicion entre salidas activas, bandIdx = activePos % 3 (digitales incluidas); la cuarta salida activa usa la banda 0 (bajos) con su destello de beat, por la misma rama que la primera. Con 1, 2 o 3 salidas activas la posicion k vale 0..2 y k % 3 = k: el resultado no cambia; el modo B (menos de 3 per-pixel) no se toca. Revision del bucle (criterios 1 y 2): hecha sobre el codigo. Verificacion: pio run -e esp32dev (penv) SUCCESS, RAM 18.4 %, flash 82.2 % (1401277 bytes); check_cabecera --git --estampar 30 archivos, 0 errores. Pendiente del usuario: subir firmware y criterio 3 en placa (PF-34, UAT-9: 4 salidas configuradas, Audio Spectrum con musica o audioLevel alto, volcado de la salida 3 no todo ceros). 2026-12-05 · criterio 3 en placa: PF-34 pasa en doc/pruebas/2026-11-29-efectos-y-gpio/informe-2026-12-05-181907.md (4 salidas en GPIO 16-19, Audio Spectrum con musica, la salida 3 muestra luz).
 
 ### T-18 · Cerrar la carrera del driver en el streaming
 
@@ -495,16 +495,16 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** `ensureFrameBuffers` libera y reserva `frontBuffer_` y `stagingBuffer_` solo con `frameMutex_` tomado, y un frame de otro tamaño que la configuración vigente se descarta (DA-5 (b) y (d)).
 - **Archivos:** modificar `firmware/src/services/SyncService.cpp`, `firmware/src/services/SyncService.h` · no tocar el resto
 - **Hecho cuando:**
-  - [ ] `ensureFrameBuffers` toma `frameMutex_` con espera acotada antes de liberar o reservar.
-  - [ ] Si no lo obtiene, no toca nada y reintenta en el siguiente `tick`.
-  - [ ] Ningún otro camino libera ni reserva esos buffers sin `frameMutex_`.
-  - [ ] Con `frameMutex_` tomado y sin tomar el mutex de CoreState (DA-5 (a) no se cierra), si el tamaño de los buffers del streaming (`frameBufferSize_`) es distinto de 3 B por píxel lógico de las salidas activas que declara el driver, `renderExternalFrame` no escribe ni envía el frame (ni `show()` ni `showCount`); en los demás casos no cambia nada (PA-2).
-  - [ ] Sobre `renderExternalFrame` hay un comentario que avisa del riesgo aceptado RG-3: escribe en el driver sin el mutex de CoreState y una reconfiguración de `gpio` o un perfil aplicado durante el streaming puede dar un resultado incorrecto o usar memoria liberada.
+  - [x] `ensureFrameBuffers` toma `frameMutex_` con espera acotada antes de liberar o reservar.
+  - [x] Si no lo obtiene, no toca nada y reintenta en el siguiente `tick`.
+  - [x] Ningún otro camino libera ni reserva esos buffers sin `frameMutex_`.
+  - [x] Con `frameMutex_` tomado y sin tomar el mutex de CoreState (DA-5 (a) no se cierra), si el tamaño de los buffers del streaming (`frameBufferSize_`) es distinto de 3 B por píxel lógico de las salidas activas que declara el driver, `renderExternalFrame` no escribe ni envía el frame (ni `show()` ni `showCount`); en los demás casos no cambia nada (PA-2).
+  - [x] Sobre `renderExternalFrame` hay un comentario que avisa del riesgo aceptado RG-3: escribe en el driver sin el mutex de CoreState y una reconfiguración de `gpio` o un perfil aplicado durante el streaming puede dar un resultado incorrecto o usar memoria liberada.
 - **Pruebas:** no aplica: concurrencia sin prueba automática posible; revisión de código (RG-11)
 - **Verificación:** compilación · `pio run -e esp32dev` (DT-15); revisión de código · `Grep` de `delete[]` y `new` sobre `frontBuffer_` y `stagingBuffer_` y lectura de `renderExternalFrame` (descarte y comentario), con el resultado en «Ejecución».
 - **Riesgo y autorización:** concurrencia (RS-4); cambia lo que ve el streaming durante una reconfiguración (se descarta un frame).
 - **Notas:** DA-5 (b) y (d); RI-22 (b) (`SyncService.cpp:302-343`, `:57`, `:168-222`). El criterio (d) lo tenía T-18; la lectura del tamaño del driver no está protegida por el mutex de CoreState y se acepta (RG-3). Cinco criterios: el último es solo un comentario.
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · Archivos: firmware/src/services/SyncService.cpp, firmware/src/services/SyncService.h (cabeceras estampadas). ensureFrameBuffers toma frameMutex_ con espera acotada (kFrameMutexWaitMs = 2 ms) antes de stopListeners/delete[]/new y lo suelta en las tres salidas; si no lo obtiene (o el mutex no existe) vuelve sin tocar nada y reintenta en el siguiente tick. renderExternalFrame, con frameMutex_ tomado y sin el mutex de CoreState, suma 3 B por pixel logico (isDigital ? 1 : ledCount) de las salidas enabled del driver y, si no coincide con frameBufferSize_, suelta el mutex y devuelve false sin clear, setPixel ni show (showCount intacto). Comentario RG-3 sobre renderExternalFrame. Verificacion: pio run -e esp32dev SUCCESS (RAM 18.4 %, Flash 82.2 %). Revision de codigo: Grep de delete[]/new uint8_t en SyncService.cpp solo en ensureFrameBuffers (lineas tras xSemaphoreTake de kFrameMutexWaitMs); commitStagingFrame solo intercambia punteros con frameMutex_; ningun otro archivo usa frontBuffer_ ni stagingBuffer_; main.cpp ignora el retorno de renderExternalFrame, asi que el descarte no activa el render de efectos. Desviaciones: ninguna. Nota: los frames pueden descartarse hasta 1 tick (10 ms) tras un cambio de gpio, comportamiento esperado (PA-2). check_cabecera: el unico error restante es pruebas/funcionales/efectos-y-gpio/volcado_c14.py, zona del Probador, ajeno a T-19.
 
 ### T-20 · Publicar el render externo como booleano atómico
 
@@ -512,14 +512,14 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** `dux-render` decide si hay render externo leyendo un `std::atomic<bool>` que publica `tick`, y ninguna función del render lee `syncConfig_`.
 - **Archivos:** modificar `firmware/src/services/SyncService.cpp`, `firmware/src/services/SyncService.h`, `firmware/src/main.cpp` · no tocar `SyncConfig::applyPatchJson`
 - **Hecho cuando:**
-  - [ ] `SyncService::tick` (en `dux-control`) calcula cada 10 ms el valor que hoy devuelve `shouldRenderExternal()` y lo publica en un `std::atomic<bool>`.
-  - [ ] `main.cpp:124`, `main.cpp:241` (planificador de reserva en `loop()`) y `SyncService.cpp:164` leen solo ese booleano.
-  - [ ] Revisión de código: ninguna función llamada desde `dux-render` lee `syncConfig_` ni sus `String`.
+  - [x] `SyncService::tick` (en `dux-control`) calcula cada 10 ms el valor que hoy devuelve `shouldRenderExternal()` y lo publica en un `std::atomic<bool>`.
+  - [x] `main.cpp:124`, `main.cpp:241` (planificador de reserva en `loop()`) y `SyncService.cpp:164` leen solo ese booleano.
+  - [x] Revisión de código: ninguna función llamada desde `dux-render` lee `syncConfig_` ni sus `String`.
 - **Pruebas:** no aplica: concurrencia sin prueba automática posible; revisión de código (RG-11)
 - **Verificación:** compilación · `pio run -e esp32dev` (DT-15); revisión de código · `Grep` de `syncConfig_` y de `shouldRenderExternal` con el recorrido desde `main.cpp` en «Ejecución»; placa · cambiar el modo `sync` por la API y ver que el render sigue.
 - **Riesgo y autorización:** concurrencia; cambiar de modo `sync` tarda hasta 10 ms más en notarse en el render (DA-5). Sube firmware (lo pregunta el arnés).
 - **Notas:** DA-5 (c); RI-22 (c) (`main.cpp:124`, `SyncService.cpp:633-653`, `:159-161`).
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · Archivos: firmware/src/services/SyncService.h, firmware/src/services/SyncService.cpp, firmware/src/main.cpp (cabeceras estampadas; main.cpp a 1.1.1). No tocado SyncConfig::applyPatchJson. SyncService gana std::atomic<bool> renderExternalActive_ (privado), publishRenderExternal() (privado; store release de shouldRenderExternal()) e isRenderingExternal() (publico; load acquire). tick llama a publishRenderExternal() en sus dos salidas (la temprana sin paquetes y la final), tras recibir, hacer commit y actualizar sourceAlive: se publica cada 10 ms. Lectores del booleano: main.cpp:153 (renderTask, dux-render), main.cpp:277 (planificador de reserva en loop()) y SyncService.cpp:205 (renderExternalFrame); las lineas de la ficha (124, 241, 164) se desplazaron por cambios previos. Verificacion: pio run -e esp32dev SUCCESS (RAM 18.4 %, Flash 82.2 %). Revision de codigo: Grep de shouldRenderExternal( da solo la definicion (SyncService.cpp:724) y su llamada en publishRenderExternal (dux-control); ningun uso en main.cpp ni en ApiService. Recorrido de dux-render desde renderTask: OtaService::isUpdateInProgress, ledDriver.clear/show, gRenderMetrics, state.snapshot, syncService.isRenderingExternal (atomico), syncService.renderExternalFrame (lee frameMutex_, frontBuffer_, frontBufferLength_, frameBufferSize_, configuracion del driver y scaleRgb; ningun syncConfig_) y effectManager.renderFrame (Grep de syncService/SyncConfig/syncConfig en effects, drivers y core: sin resultados). Ninguna funcion llamada desde dux-render lee syncConfig_ ni sus String. Desviaciones: shouldRenderExternal() sigue publica (comentada como solo dux-control) para no cambiar la interfaz mas alla de la ficha. Pendiente: comprobacion en placa (cambiar el modo sync por la API y ver que el render sigue), la hace el usuario y sube firmware. check_cabecera --git: 0 errores.
 
 ### T-21 · Medir el rendimiento de la entrega 1
 
@@ -527,15 +527,15 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** el rendimiento y la memoria de la entrega 1 en ESP32 DevKit están medidos y comparados con el baseline de T-06.
 - **Archivos:** crear `docs/baseline/BASELINE_entrega1_<fecha>.md` · no tocar `firmware/**`
 - **Hecho cuando:**
-  - [ ] `pio run -e esp32dev` termina con 0 errores (RNF-6, DT-15).
-  - [ ] Las cinco escenas del baseline están medidas con las lecturas a los 10 s y 40 s: `fps` ≥ 40, `frameTimeAvgUs` ≤ 8000, `frameTimeMaxUs` ≤ 15000, `heapFreeBytes` ≥ 30000 y `renderStackWords` ≥ 128 (RNF-1, RNF-3 en su parte de heap libre y RNF-4).
-  - [ ] Con un efecto activo 10 min, `heapMinFreeBytes` baja ≤ 2048 B respecto al valor a los 60 s (RNF-5).
-  - [ ] Cada valor se compara con T-06 y toda diferencia se anota.
+  - [x] `pio run -e esp32dev` termina con 0 errores (RNF-6, DT-15).
+  - [x] Las cinco escenas del baseline están medidas con las lecturas a los 10 s y 40 s; en las cinco, `fps` ≥ 40, `heapFreeBytes` ≥ 30000 y `renderStackWords` ≥ 128 (RNF-3 en su parte de heap libre y RNF-4); y cada incumplimiento de `frameTimeAvgUs` ≤ 8000 o `frameTimeMaxUs` ≤ 15000 (RNF-1) está anotado con su valor. **RNF-1 no se cumple** y el usuario lo acepta el 2026-12-05 solo como punto de partida, a revisar en T-43: `frameTimeAvgUs` en smooth, aggressive, polar_ice y trig_ribbon; `frameTimeMaxUs` en smooth, polar_ice y trig_ribbon. RNF-1 no cambia.
+  - [x] Con un efecto activo 10 min, `heapMinFreeBytes` baja ≤ 2048 B respecto al valor a los 60 s (RNF-5).
+  - [x] Cada valor se compara con T-06 y toda diferencia se anota.
 - **Pruebas:** no aplica: medición
 - **Verificación:** placa · mismo procedimiento que T-06 con el firmware de la entrega 1.
 - **Riesgo y autorización:** subir firmware (siempre lo pregunta el arnés); las órdenes HTTP las lanza el usuario.
 - **Notas:** RS-9 del análisis. `heapLargestBlockBytes` aún no existe (T-31): su parte de RNF-3 se mide en F2. Ningún efecto de la entrega 1 añade reservas al render.
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · Creado docs/baseline/BASELINE_entrega1_2026-12-05.md con PF-41 y PF-42 de resultados-2026-12-05-184449 (el PF-42 de 182847 se descarta: el usuario genero el pico durante la medida). pio run -e esp32dev SUCCESS, 0 errores (RAM 18,4 %, Flash 82,2 % de 1703936 B; flash no comparable con T-06 por la nueva particion OTA). Limites: fps, heap libre y pila cumplen en las 5 escenas; frameTimeAvgUs falla en smooth 13355, aggressive 10619, polar_ice 20927, trig_ribbon 15646; frameTimeMaxUs falla en smooth 15044, polar_ice 51500, trig_ribbon 30737 (criterio 2 sin marcar). RNF-5: bajada 0 B en 10 min. Frente a T-06: avg baja 29-60 % y fps sube en todas; empeoran heapFreeBytes (-3 a -7 KB en las 5), heapMinFreeBytes de polar_ice (141880, ~5 KB bajo su heap libre) y frameTimeMaxUs de polar_ice frente a P2-P3 de T-06 (51500 frente a 41264; frente a P1 mejora). renderStackWords es minimo desde el arranque (uxTaskGetStackHighWaterMark), no por escena: 2892 en T-06 frente a 2900 hoy. fps topado en ~62 por la planificacion. Desviaciones: una pasada por escena (sin dispersion); heapLargestBlockBytes no existe (T-31, F2). No se toco firmware/**.
 
 ### T-22 · Preparar la liberación de la entrega 1
 
@@ -543,16 +543,16 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Objetivo:** versión, CHANGELOG y documentación de la entrega 1 están al día y sincronizados.
 - **Archivos:** modificar `CHANGELOG.md`, `README.md`, `docs/wiki/API-v1.md`, `docs/wiki/Architecture.md`, y los sitios que declare `.agentes/version.json` mediante `tools/version.py` (no a mano) · no tocar `.agentes/**`
 - **Hecho cuando:**
-  - [ ] `python.exe tools/version.py --set <X.Y.Z> --write` (autorizado por el usuario, con la versión que él elija; `--set` porque hoy `BuildProfile.h` difiere del resto y `--nivel` se niega) y después `--check` dejan versión y fecha iguales en todos los sitios, con la entrada del CHANGELOG.
-  - [ ] El CHANGELOG anota los cambios visibles de la entrega: suma saturada, blur simétrico, tope de la ganancia reactiva, transiciones sin doble límite, un `show()` por ciclo, cuarta salida de Audio Spectrum, que C3 y S3 no están probados en placa ni compilados (DT-15) y que los releases publican solo el binario de `esp32dev` (PQ-6).
-  - [ ] `API-v1.md` documenta `showCount` y la orden `debug/pixels` (solo Serie).
-  - [ ] El CHANGELOG y `docs/wiki/Architecture.md` anotan como limitación conocida que `renderExternalFrame` escribe en el driver sin el mutex de CoreState y que una reconfiguración durante el streaming puede usar memoria liberada o mezclar tamaños (carrera RI-22 (a), no corregida por decisión del usuario del 2026-11-29).
-  - [ ] `pio run -e esp32dev` termina con 0 errores (DT-15).
+  - [x] `python.exe tools/version.py --set <X.Y.Z> --write` (autorizado por el usuario, con la versión que él elija; `--set` porque hoy `BuildProfile.h` difiere del resto y `--nivel` se niega) y después `--check` dejan versión y fecha iguales en todos los sitios, con la entrada del CHANGELOG.
+  - [x] El CHANGELOG anota los cambios visibles de la entrega: suma saturada, blur simétrico, tope de la ganancia reactiva, transiciones sin doble límite, un `show()` por ciclo, cuarta salida de Audio Spectrum, que C3 y S3 no están probados en placa ni compilados (DT-15) y que los releases publican solo el binario de `esp32dev` (PQ-6).
+  - [x] `API-v1.md` documenta `showCount` y la orden `debug/pixels` (solo Serie).
+  - [x] El CHANGELOG y `docs/wiki/Architecture.md` anotan como limitación conocida que `renderExternalFrame` escribe en el driver sin el mutex de CoreState y que una reconfiguración durante el streaming puede usar memoria liberada o mezclar tamaños (carrera RI-22 (a), no corregida por decisión del usuario del 2026-11-29).
+  - [x] `pio run -e esp32dev` termina con 0 errores (DT-15).
 - **Pruebas:** no aplica: documentación y versión
 - **Verificación:** compilación · `pio run -e esp32dev` (DT-15); `python.exe tools/version.py --check` sin errores; `Grep` de «RI-22» o «sin el mutex» en `CHANGELOG.md` y `docs/wiki/Architecture.md`.
 - **Riesgo y autorización:** `version.py --write` siempre pregunta. Requiere `.agentes/version.json`: si no existe, se propone la lista de sitios (T-05) y lo crea el usuario. La etiqueta git local la crea el usuario (RS-9), y antes de publicarla comprueba en verde el job `build` del `push` a `main` (T-74). El commit de liberación incluye todos los archivos que declara `.agentes/version.json` (también `release-info.json` y `BuildProfile.h`) y el `CHANGELOG.md`.
 - **Notas:** propuesta: MINOR (cambios visibles, API solo con campos añadidos); decide el usuario. La documentación de usuario la amplía el Documentador en el cierre de fase.
-- **Ejecución:** —
+- **Ejecución:** 2026-12-05 · programador-arduino. Version 1.0.0-beta2 y fecha 2026-12-05 elegidas por el usuario: tools/version.py --set 1.0.0-beta2 --write en platformio.ini (se conserva el cambio del usuario en esp32dev; la herramienta tambien actualizo las dos lineas comentadas de C3 y S3), firmware/config/release-info.json y firmware/src/core/BuildProfile.h (antes 0.6.4-alpha); --check coherente. CHANGELOG.md: entrada [1.0.0-beta2] - 2026-12-05 (el contenido de Unreleased pasa a ella) con Added (showCount, debug/pixels, insufficient_memory, entorno native), Changed (suma saturada, blur simetrico, tope de ganancia reactiva, transiciones sin doble limite, un show() por ciclo, cuarta salida de Audio Spectrum, streaming T-19/T-20, CI solo esp32dev) y Known limitations (RNF-1 incumplido en tiempos por frame segun docs/baseline/BASELINE_entrega1_2026-12-05.md, carrera RI-22 (a), C3/S3 sin probar ni compilar DT-15, releases solo esp32dev PQ-6). README.md: insignia 1.0.0-beta2. docs/wiki/API-v1.md: filas /metrics y /metrics/reset, showCount y seccion del volcado debug/pixels (solo Serie). docs/wiki/Architecture.md: limitacion RI-22 (a) en Sincronizacion. BuildProfile.h: cabecera estandar (solo comentario, autorizada por el usuario el 2026-12-05). Verificacion: pio run -e esp32dev SUCCESS, 0 errores (RAM 18,4 %, Flash 82,2 %); Grep de RI-22 en CHANGELOG.md y Architecture.md: 1 y 1; check_cabecera --git --estampar 31 archivos, 0 errores. Sin commit, sin push, sin subir firmware; la etiqueta git la crea el usuario (RS-9).
 
 ### T-75 · Quitar la barra del nombre del zip en la CI
 
@@ -887,7 +887,7 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 - **Pruebas:** no aplica: medición
 - **Verificación:** placa · procedimiento de T-06 más los 50 ciclos con `python.exe tools/api_referencia.py` o un bucle del usuario.
 - **Riesgo y autorización:** subir firmware y habla con la placa (los pregunta el arnés).
-- **Notas:** en esta entrega RNF-8 se mide y se anota; empieza a bloquear en F3 (T-66).
+- **Notas:** en esta entrega RNF-8 se mide y se anota; empieza a bloquear en F3 (T-66). Seguimiento de T-21 (decisión del usuario del 2026-12-05): se revisan aquí los incumplimientos de RNF-1 aceptados como punto de partida, con los valores de `docs/baseline/BASELINE_entrega1_2026-12-05.md`: `frameTimeAvgUs` de smooth 13355, aggressive 10619, polar_ice 20927 y trig_ribbon 15646; `frameTimeMaxUs` de smooth 15044, polar_ice 51500 y trig_ribbon 30737. La aceptación no se extiende a la entrega 2: si siguen incumpliendo, se anota y decide el usuario.
 - **Ejecución:** —
 
 ### T-44 · Preparar la liberación de la entrega 2
@@ -1364,6 +1364,14 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 
 ## Bitácora
 
+### 2026-12-05 · F1 · T-21 cerrada con RNF-1 incumplido
+
+- Decisión del usuario: se acepta como punto de partida (ver `doc/decisiones-arquitectura.md`); T-43 sigue exigiendo RNF-1 y las optimizaciones de render están en F3. Versión de la entrega 1: `1.0.0-beta2`.
+
+### 2026-12-05 · F1 · Nota sobre el informe de PF-09
+
+- PF-09 figura como «falla» en su informe: las comprobaciones automáticas pasaron y el usuario vio el color naranja, pero respondió «no» a la pregunta manual porque después parpadeó una secuencia de efectos guardada (Lava flow). El usuario quitó la secuencia.
+
 ### 2026-12-01 · Cierre de F0 · Preparar: documentación, baseline, entorno native, lógica de píxel y matriz de la CI
 
 - **Disponible:** `pio test -e native` con la librería `dux_logic` (operaciones de píxel caracterizadas), referencia de rendimiento en ESP32 DevKit, `docs/` unificado y CI solo con `esp32dev`.
@@ -1421,4 +1429,5 @@ Se construyen 17 de las 20 propuestas del documento de origen (E1–E5, E7, E8, 
 | 2026-12-01 | Ronda 1 del Cuestionador sobre este refaseo (2 bloqueantes, 1 importante). #1: DT-3 define cómo se obtiene el informe de una tarea (`--caso`, sin `--nivel fase`). #2: dependencias nuevas T-15 de T-13, T-34 de T-28 y T-42 de T-27; T-56 y T-57 dejan de citar PF-89; T-63 acota PF-85 y lo anota; PA-6 abierta (tipos no numéricos); DT-3 lista los casos que el Probador debe corregir. #3: DT-3 impide empezar una tarea sin caso o con un caso imposible. La excepción de T-12 la acepta el usuario. | Acta de la ronda 1. |
 | 2026-12-01 | Ronda 2 del Cuestionador: #1 a #3 resueltas, con aplazados con condición (casos de DT-3 antes de cada tarea, PA-6, criterio 4 y «Verificación» de T-63, T-12). #4 nueva, incorporada: PA-6 y DT-3 incluyen los pines de micrófono y sensor fuera de −1..127 (PF-53 y PF-58). | Acta de la ronda 2. |
 | 2026-12-02 | Refaseo de T-13 y T-14 por el bloqueo de T-13: `ApiService` no tiene acceso a `LedDriver`. Decisión de cableado (opción a del programador): `LedDriver &` en el constructor de `ApiService`, sin globales. T-13 añade `ApiService.h` y `main.cpp` a «Archivos» y anota el cableado; T-14 añade `main.cpp` y depende también de T-13 (una sola tarea hace la inyección). T-13 pasa de `bloqueada` a `pendiente`. T-14 conserva su bloqueo previo («escala semanal»), ajeno a este cambio. No cambia el alcance ni ninguna DA. | Bloqueo de T-13 (programador-arduino); encargo del Orquestador. |
+| 2026-12-05 | Decisión del usuario: T-21 se cierra con RNF-1 incumplido (`frameTimeAvgUs` en smooth, aggressive, polar_ice y trig_ribbon; `frameTimeMaxUs` en smooth, polar_ice y trig_ribbon) como punto de partida, a revisar en la entrega 2. Criterio 2 de T-21 reescrito sin ocultar el incumplimiento y nota de seguimiento en T-43. No cambian RNF-1, los criterios de T-43, las decisiones técnicas ni ningún estado. | Encargo del Orquestador. |
 | 2026-11-28 | Primera versión (borrador): 5 fases, 72 tareas, a partir del análisis y la arquitectura aprobados y del encargo del Orquestador. | Fasear el análisis de efectos y GPIO. |

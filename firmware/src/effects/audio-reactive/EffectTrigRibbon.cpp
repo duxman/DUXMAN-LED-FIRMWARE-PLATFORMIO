@@ -3,6 +3,10 @@
  * Licensed under the Apache License 2.0
  * File: firmware/src/effects/EffectTrigRibbon.cpp
  * Last commit: 2c35a63 - 2026-04-28
+ * Version: 1.0.0
+ * Ultima modificacion: 2026-12-05 19:14 +01:00
+ * Funcion: efecto Trig Ribbon; dibuja en el buffer una cinta trigonometrica con brillo.
+ * Ultimo cambio: T-15 (RF-8) sin show(); lo llama EffectManager una vez por ciclo.
  */
 
 #include "effects/audio-reactive/EffectTrigRibbon.h"
@@ -64,6 +68,4 @@ void EffectTrigRibbon::renderFrame() {
       led.setPixelColor(outIdx, px, addColor(base, glow));
     }
   }
-
-  led.show();
 }
